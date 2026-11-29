@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Panel Administrativo{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div>
+        <h1 class="h2 mb-1">Panel Administrativo</h1>
+        <p class="text-secondary mb-0">
+            <strong>{{ admin_actual.nombre1 }} {{ admin_actual.apellido1 }}</strong> · {{ admin_actual.institucion }}
+        </p>
+    </div>
+    <a class="btn btn-primary" href="{{ url_for('admin.crear_oportunidad') }}">
+        + Nueva oportunidad
+    </a>
+</div>
+
+<section class="mb-5">
+    <h2 class="h4 mb-3">Oportunidades de mi institución</h2>
+    {% if oportunidades %}
+        <div class="table-responsive bg-white rounded shadow-sm">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Portada</th>
+                        <th>Título</th>
+                        <th>Tipo</th>
+                        <th>Nivel</th>
+                        <th>Detalle</th>
+                        <th>Fecha límite</th>
+                        <th>Postulaciones</th>
+                        <th class="text-end">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for op in oportunidades %}
+                        <tr>
+                            <td style="width: 72px;">
+                                {% if op.imagen_portada %}
+                                    <img src="{{ op.imagen_portada }}" alt="{{ op.titulo }}"
+                                         class="rounded" style="width: 56px; height: 40px; object-fit: cover;">
+                                {% else %}
+                                    <span class="badge text-bg-light border">Sin img</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <a class="fw-semibold text-decoration-none"
+                                   href="{{ url_for('becas.detalle_oportunidad', id=op.id_oportunidad) }}">
+                                    {{ op.titulo }}
+                                </a>
+                                <div class="small text-secondary">{{ op.institucion_destino }}</div>
+                            </td>
+                            <td>
+                                <span class="badge {% if op.tipo_oportunidad == 'Beca' %}text-bg-primary{% else %}text-bg-info text-dark{% endif %}">
+                                    {{ op.tipo_oportunidad }}
+                                </span>
+                            </td>
+                            <td>{{ op.nivel_academico }}</td>
+                            <td class="small">
+                                {% if op.tipo_oportunidad == 'Beca' %}
+                                    {{ op.tipo_beca }} · Mín. {{ op.indice_minimo }}%
+                                {% else %}
+                                    {{ op.modalidad }} · {{ op.cupos_disponibles }} cupos
+                                {% endif %}
+                            </td>
+                            <td class="small">
+                                {% if op.fecha_limite %}
+                                    {{ op.fecha_limite.strftime('%d/%m/%Y') }}
+                                {% else %}
+                                    Sin límite
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge text-bg-secondary">{{ op.total_postulaciones }}</span>
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <a class="btn btn-sm btn-outline-primary"
+                                   href="{{ url_for('admin.editar_oportunidad', id_oportunidad=op.id_oportunidad) }}">
+                                    Editar / Multimedia
+                                </a>
+                                <form method="post"
+                                      action="{{ url_for('admin.eliminar_oportunidad', id_oportunidad=op.id_oportunidad) }}"
+                                      class="d-inline"
+                                      onsubmit="return confirm('¿Eliminar esta oportunidad y su multimedia?');">
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Eliminar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            Tu institución aún no tiene oportunidades registradas. Haz clic en <strong>+ Nueva oportunidad</strong> para publicar la primera.
+        </div>
+    {% endif %}
+</section>
+
+<section>
+    <h2 class="h4 mb-3">Postulaciones recientes</h2>
+    {% if postulaciones %}
+        <div class="table-responsive bg-white rounded shadow-sm">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Estudiante</th>
+                        <th>Oportunidad</th>
+                        <th>Índice</th>
+                        <th>Estado actual</th>
+                        <th>Actualizar estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for post in postulaciones %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ post.nombre1 }} {{ post.apellido1 }}</div>
+                                <div class="small text-secondary">{{ post.correo }} · {{ post.universidad_estudiante }}</div>
+                            </td>
+                            <td>
+                                <a class="text-decoration-none"
+                                   href="{{ url_for('becas.detalle_oportunidad', id=post.id_oportunidad) }}">
+                                    {{ post.oportunidad_titulo }}
+                                </a>
+                                <div class="small text-secondary">{{ post.tipo_oportunidad }}</div>
+                            </td>
+                            <td>{{ post.indice_academico }}%</td>
+                            <td>
+                                <span class="badge text-bg-secondary">{{ post.estado_actual }}</span>
+                            </td>
+                            <td>
+                                <form method="post"
+                                      action="{{ url_for('admin.actualizar_estado_postulacion', id_interaccion=post.id_interaccion) }}"
+                                      class="d-flex gap-2">
+                                    <select class="form-select form-select-sm" name="estado" aria-label="Nuevo estado">
+                                        {% for est in estados_revision %}
+                                            <option value="{{ est }}" {% if est == post.estado_actual %}selected{% endif %}>
+                                                {{ est }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button class="btn btn-sm btn-outline-primary" type="submit">Guardar</button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-light border">
+            Todavía no hay postulaciones registradas en las oportunidades de tu institución.
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

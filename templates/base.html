@@ -57,6 +57,24 @@
                             </a>
                         </li>
                     {% endif %}
+                    {% if admin_actual %}
+                        <li class="nav-item">
+                            <a class="nav-link fw-semibold text-warning" href="{{ url_for('admin.panel') }}">
+                                Admin ({{ admin_actual.nombre1 }})
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <form method="post" action="{{ url_for('admin.logout') }}" class="d-inline">
+                                <button class="btn btn-sm btn-outline-warning ms-lg-1" type="submit">Salir Admin</button>
+                            </form>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="btn btn-sm btn-outline-light ms-lg-2" href="{{ url_for('admin.login') }}">
+                                Acceso Admin
+                            </a>
+                        </li>
+                    {% endif %}
                 </ul>
             </div>
         </div>

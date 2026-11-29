@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}{% if modo == 'crear' %}Nueva Oportunidad{% else %}Editar Oportunidad{% endif %}{% endblock %}
+
+{% block content %}
+<a class="link-primary text-decoration-none" href="{{ url_for('admin.panel') }}">&larr; Volver al panel administrativo</a>
+
+<div class="row g-4 mt-1">
+    <div class="col-12 {% if modo == 'editar' %}col-lg-7{% else %}col-lg-9{% endif %}">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-1">
+                    {% if modo == 'crear' %}Publicar nueva oportunidad{% else %}Editar oportunidad{% endif %}
+                </h1>
+                <p class="text-secondary small mb-4">
+                    Institución administradora: <strong>{{ admin_actual.institucion }}</strong>
+                </p>
+
+                {% set tipo_actual = oportunidad.get('tipo_oportunidad') or oportunidad.get('tipo') or 'Beca' %}
+
+                <form method="post"
+                      enctype="multipart/form-data"
+                      action="{% if modo == 'crear' %}{{ url_for('admin.crear_oportunidad') }}{% else %}{{ url_for('admin.editar_oportunidad', id_oportunidad=oportunidad.id_oportunidad) }}{% endif %}">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label" for="tipo">Tipo *</label>
+                            {% if modo == 'editar' %}
+                                <input class="form-control" id="tipo" type="text" value="{{ tipo_actual }}" disabled>
+                            {% else %}
+                                <select class="form-select" id="tipo" name="tipo" required onchange="alternarCamposTipo()">
+                                    <option value="Beca" {% if tipo_actual == 'Beca' %}selected{% endif %}>Beca</option>
+                                    <option value="Intercambio" {% if tipo_actual == 'Intercambio' %}selected{% endif %}>Intercambio</option>
+                                </select>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-8">
+                            <label class="form-label" for="titulo">Título *</label>
+                            <input class="form-control" id="titulo" name="titulo" type="text"
+                                   value="{{ oportunidad.get('titulo', '') }}" required maxlength="150">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label" for="descripcion">Descripción</label>
+                            <textarea class="form-control" id="descripcion" name="descripcion" rows="3" maxlength="500">{{ oportunidad.get('descripcion') or '' }}</textarea>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label" for="fecha_limite">Fecha límite</label>
+                            {% set fecha_val = oportunidad.get('fecha_limite') %}
+                            <input class="form-control" id="fecha_limite" name="fecha_limite" type="date"
+                                   value="{% if fecha_val and fecha_val is not string %}{{ fecha_val.strftime('%Y-%m-%d') }}{% else %}{{ fecha_val or '' }}{% endif %}">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label" for="id_nivel">Nivel académico *</label>
+                            <select class="form-select" id="id_nivel" name="id_nivel" required>
+                                <option value="">Selecciona...</option>
+                                {% for n in niveles %}
+                                    <option value="{{ n.id_nivel }}"
+                                            {% if oportunidad.get('id_nivel')|string == n.id_nivel|string %}selected{% endif %}>
+                                        {{ n.nombre }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label" for="id_carrera">Carrera (opcional)</label>
+                            <select class="form-select" id="id_carrera" name="id_carrera">
+                                <option value="">Todas las carreras</option>
+                                {% for c in carreras %}
+                                    <option value="{{ c.id_carrera }}"
+                                            {% if oportunidad.get('id_carrera')|string == c.id_carrera|string %}selected{% endif %}>
+                                        {{ c.nombre }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+
+                    <div id="campos-beca" class="row g-3 mt-1 {% if tipo_actual != 'Beca' %}d-none{% endif %}">
+                        <div class="col-md-6">
+                            <label class="form-label" for="id_tipo_beca">Tipo de beca *</label>
+                            <select class="form-select" id="id_tipo_beca" name="id_tipo_beca">
+                                <option value="">Selecciona...</option>
+                                {% for tb in tipos_beca %}
+                                    <option value="{{ tb.id_tipo_beca }}"
+                                            {% if oportunidad.get('id_tipo_beca')|string == tb.id_tipo_beca|string %}selected{% endif %}>
+                                        {{ tb.nombre }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="indice_minimo">Índice mínimo (70 - 100) *</label>
+                            <input class="form-control" id="indice_minimo" name="indice_minimo" type="number"
+                                   step="0.01" min="70" max="100"
+                                   value="{{ oportunidad.get('indice_minimo') or '80.00' }}">
+                        </div>
+                    </div>
+
+                    <div id="campos-intercambio" class="row g-3 mt-1 {% if tipo_actual != 'Intercambio' %}d-none{% endif %}">
+                        <div class="col-md-12">
+                            <label class="form-label" for="id_institucion_destino">Universidad de destino *</label>
+                            <select class="form-select" id="id_institucion_destino" name="id_institucion_destino">
+                                <option value="">Selecciona una institución destino...</option>
+                                {% for inst in instituciones %}
+                                    {% if inst.id_institucion != admin_actual.id_institucion %}
+                                        <option value="{{ inst.id_institucion }}"
+                                                {% if oportunidad.get('id_institucion_destino')|string == inst.id_institucion|string %}selected{% endif %}>
+                                            {{ inst.nombre }} ({{ inst.pais }})
+                                        </option>
+                                    {% endif %}
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="id_modalidad">Modalidad *</label>
+                            <select class="form-select" id="id_modalidad" name="id_modalidad">
+                                <option value="">Selecciona...</option>
+                                {% for mod in modalidades %}
+                                    <option value="{{ mod.id_modalidad }}"
+                                            {% if oportunidad.get('id_modalidad')|string == mod.id_modalidad|string %}selected{% endif %}>
+                                        {{ mod.nombre }}
+                                    </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="cupos_disponibles">Cupos disponibles *</label>
+                            <input class="form-control" id="cupos_disponibles" name="cupos_disponibles" type="number"
+                                   min="0" value="{{ oportunidad.get('cupos_disponibles') if oportunidad.get('cupos_disponibles') is not none else '5' }}">
+                        </div>
+                    </div>
+
+                    {% if modo == 'crear' %}
+                        <hr class="my-4">
+                        <h2 class="h6">Archivo inicial (opcional)</h2>
+                        <div class="row g-3">
+                            <div class="col-md-7">
+                                <label class="form-label" for="archivo">Imagen de portada o folleto PDF</label>
+                                <input class="form-control" id="archivo" name="archivo" type="file"
+                                       accept=".png,.jpg,.jpeg,.webp,.gif,.pdf">
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label" for="titulo_archivo">Título descriptivo</label>
+                                <input class="form-control" id="titulo_archivo" name="titulo_archivo" type="text" maxlength="100">
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="d-flex flex-wrap gap-2 mt-4">
+                        <button class="btn btn-primary" type="submit">
+                            {% if modo == 'crear' %}Publicar oportunidad{% else %}Guardar cambios{% endif %}
+                        </button>
+                        <a class="btn btn-outline-secondary" href="{{ url_for('admin.panel') }}">Cancelar</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    {% if modo == 'editar' %}
+        <div class="col-12 col-lg-5">
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Subir multimedia (static/uploads/)</h2>
+                    <form method="post"
+                          enctype="multipart/form-data"
+                          action="{{ url_for('admin.subir_multimedia', id_oportunidad=oportunidad.id_oportunidad) }}">
+                        <div class="mb-3">
+                            <label class="form-label" for="archivo_mult">Archivo (imagen o PDF) *</label>
+                            <input class="form-control" id="archivo_mult" name="archivo" type="file"
+                                   accept=".png,.jpg,.jpeg,.webp,.gif,.pdf" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="titulo_descriptivo">Título descriptivo</label>
+                            <input class="form-control" id="titulo_descriptivo" name="titulo_descriptivo" type="text" maxlength="100">
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" id="es_portada" name="es_portada" type="checkbox" value="1">
+                            <label class="form-check-label" for="es_portada">
+                                Establecer como imagen de portada
+                            </label>
+                        </div>
+                        <button class="btn btn-outline-primary w-100" type="submit">Subir archivo</button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <h2 class="h5 mb-3">Archivos asociados</h2>
+                    {% if multimedia %}
+                        <div class="vstack gap-3">
+                            {% for item in multimedia %}
+                                <div class="border rounded p-2 d-flex align-items-center justify-content-between gap-2">
+                                    <div class="d-flex align-items-center gap-2 overflow-hidden">
+                                        {% if item.tipo_multimedia|lower == 'imagen' %}
+                                            <img src="{{ item.url_archivo }}" alt="{{ item.titulo_descriptivo }}"
+                                                 class="rounded" style="width: 48px; height: 48px; object-fit: cover;">
+                                        {% else %}
+                                            <span class="badge text-bg-danger p-2">PDF</span>
+                                        {% endif %}
+                                        <div class="text-truncate">
+                                            <a class="small fw-semibold text-decoration-none d-block text-truncate"
+                                               href="{{ item.url_archivo }}" target="_blank" rel="noopener noreferrer">
+                                                {{ item.titulo_descriptivo or item.url_archivo }}
+                                            </a>
+                                            {% if item.es_portada %}
+                                                <span class="badge text-bg-success">Portada</span>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    <div class="d-flex gap-1 flex-shrink-0">
+                                        {% if item.tipo_multimedia|lower == 'imagen' and not item.es_portada %}
+                                            <form method="post" action="{{ url_for('admin.marcar_portada', id_multimedia=item.id_multimedia) }}">
+                                                <button class="btn btn-sm btn-outline-success" type="submit">Portada</button>
+                                            </form>
+                                        {% endif %}
+                                        <form method="post"
+                                              action="{{ url_for('admin.eliminar_multimedia', id_multimedia=item.id_multimedia) }}"
+                                              onsubmit="return confirm('¿Eliminar este archivo?');">
+                                            <button class="btn btn-sm btn-outline-danger" type="submit">Quitar</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="text-secondary small mb-0">No hay archivos multimedia cargados para esta oportunidad.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+function alternarCamposTipo() {
+    var select = document.getElementById('tipo');
+    if (!select) return;
+    var esBeca = select.value === 'Beca';
+    document.getElementById('campos-beca').classList.toggle('d-none', !esBeca);
+    document.getElementById('campos-intercambio').classList.toggle('d-none', esBeca);
+}
+</script>
+{% endblock %}
