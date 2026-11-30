@@ -1,6 +1,10 @@
 DROP VIEW IF EXISTS vw_intercambios_disponibles CASCADE;
 DROP VIEW IF EXISTS vw_becas_disponibles CASCADE;
 
+DROP FUNCTION IF EXISTS registrar_estudiante(
+    VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, INT, INT, INT, NUMERIC
+);
+
 DROP TABLE IF EXISTS multimedia_oportunidad CASCADE;
 DROP TABLE IF EXISTS interaccion CASCADE;
 DROP TABLE IF EXISTS intercambio CASCADE;
@@ -81,7 +85,8 @@ CREATE TABLE estudiante (
     id_carrera            INT NOT NULL REFERENCES carrera(id_carrera),
     id_nivel              INT NOT NULL REFERENCES nivel_academico(id_nivel),
     indice_academico      NUMERIC(5,2) NOT NULL CHECK (indice_academico BETWEEN 0 AND 100),
-    id_usuario          INT NOT NULL UNIQUE REFERENCES usuario(id_usuario)
+    password_hash         VARCHAR(255) NOT NULL,
+    id_usuario            INT NOT NULL UNIQUE REFERENCES usuario(id_usuario)
     );
 
 
@@ -148,7 +153,8 @@ CREATE OR REPLACE FUNCTION registrar_estudiante(
     p_id_universidad INT,
     p_id_carrera INT,
     p_id_nivel INT,
-    p_indice NUMERIC
+    p_indice NUMERIC,
+    p_password_hash VARCHAR
 )
 RETURNS INT AS $$
 DECLARE
@@ -158,8 +164,8 @@ BEGIN
     VALUES (p_nombre1, p_nombre2, p_apellido1, p_apellido2, p_correo, p_id_universidad)
     RETURNING id_usuario INTO v_id_usuario;
 
-    INSERT INTO estudiante (id_carrera, id_nivel, indice_academico, id_usuario)
-    VALUES (p_id_carrera, p_id_nivel, p_indice, v_id_usuario);
+    INSERT INTO estudiante (id_carrera, id_nivel, indice_academico, password_hash, id_usuario)
+    VALUES (p_id_carrera, p_id_nivel, p_indice, p_password_hash, v_id_usuario);
 
     RETURN v_id_usuario;
 END;
