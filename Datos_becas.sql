@@ -1,4 +1,4 @@
-insert into pais(nombre) values 
+insert into pais(nombre) values
     ('Alemania'), ('Argentina'), ('Bélgica'), ('Brasil'), ('Chile'), ('China'),
     ('Colombia'), ('Corea del Sur'), ('Costa Rica'), ('Croacia'), ('Cuba'),
     ('Ecuador'), ('El Salvador'), ('Eslovaquia'), ('España'), ('Estados Unidos'),
@@ -7,11 +7,11 @@ insert into pais(nombre) values
     ('Portugal'), ('República Dominicana'), ('Rumania'), ('Suiza'), ('Turquía'), ('Qatar')
 on conflict(nombre) do nothing;
 
-insert into nivel_academico(nombre) values 
-    ('Pregrado'), ('postgrado'), ('Doctorado') 
+insert into nivel_academico(nombre) values
+    ('Pregrado'), ('postgrado'), ('Doctorado')
 on conflict (nombre) do nothing;
 
-insert into tipo_beca(nombre) values 
+insert into tipo_beca(nombre) values
     ('Completa'), ('Parcial'), ('Manutención')
 on conflict (nombre) do nothing;
 
@@ -22,7 +22,7 @@ where b.id_tipo_beca = anterior.id_tipo_beca
   and anterior.nombre = 'Anual'
   and nueva.nombre = 'Completa';
 
-  update beca as b
+update beca as b
 set id_tipo_beca = nueva.id_tipo_beca
 from tipo_beca as anterior, tipo_beca as nueva
 where b.id_tipo_beca = anterior.id_tipo_beca
@@ -38,11 +38,11 @@ where anterior.nombre in ('Anual', 'Equidad social', 'talento')
   );
 
 insert into estado_interaccion(nombre) values
-   ('Favorito'), ('Postulado'), ('En revision'), ('aceptado'), ('rechazado')
+    ('Favorito'), ('Postulado'), ('En revision'), ('aceptado'), ('rechazado')
 on conflict (nombre) do nothing;
 
 insert into modalidad_intercambio(nombre) values
-     ('Semestral'), ('Anual'), ('Verano')
+    ('Semestral'), ('Anual'), ('Verano')
 on conflict (nombre) do nothing;
 
 insert into carrera (nombre) values
@@ -68,18 +68,18 @@ insert into tipo_oportunidad (nombre) values
     ('Beca'), ('Intercambio'), ('Práctica profesional')
 on conflict (nombre) do nothing;
 
-insert into institucion(nombre, id_pais, logo_url) 
-select v.nombre, pais.id_pais, null 
-from (values 
+insert into institucion(nombre, id_pais, logo_url)
+select v.nombre, pais.id_pais, null
+from (values
     ('Universidad Nacional Autónoma de Honduras(UNAH)'),
     ('Universidad Pedagógica Nacional Francisco Morazán(UPNFM)'),
     ('Universidad Tecnológica Centroamericana(UNITEC)'),
     ('Universidad Católica de Honduras(UNICAH)'),
     ('Universidad José Cecilio del Valle(UJCV)'),
     ('Universidad Tecnológica de Honduras(UTH)')
-) as v(nombre) 
-cross join pais 
-where pais.nombre = 'Honduras' 
+) as v(nombre)
+cross join pais
+where pais.nombre = 'Honduras'
 on conflict (nombre, id_pais) do nothing;
 
 insert into institucion (nombre, id_pais, logo_url)
@@ -109,7 +109,7 @@ on conflict (nombre, id_pais) do nothing;
 -- Estudiantes: Maria.prueba@unah.hn y diego.alvarez@unitec.edu / estudiante123
 do $$
 begin
-   if not exists (select 1 from usuario where correo = 'movilidad@unah.edu.hn') then
+    if not exists (select 1 from usuario where correo = 'movilidad@unah.edu.hn') then
         perform registrar_admin_universidad(
             'Carlos',
             null,
@@ -146,6 +146,7 @@ begin
     end if;
 end $$;
 
+-- Oportunidades de Becas y sus portadas (sin IDs fijos)
 do $$
 declare
     v_tipo_beca_op int;
@@ -173,7 +174,7 @@ begin
                 null::varchar,
                 85.00::numeric,
                 'Completa',
-                'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=800',
+                'https://d26uhjq9x2kecg.cloudfront.net/generated-images/cdd18277-24bb-4e5b-a578-b8ecf162a9c1.jpg',
                 'Campus TUM Múnich - Beca DAAD'
             ),
             (
@@ -197,7 +198,7 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 80.00::numeric,
                 'Completa',
-                'https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=1200',
+                'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcS0K35o1l608He7U_ulYsXBNrYyD7gmxrEkOJRU3gOBhJR-YqwKixJokLwu&s=10',
                 'Erasmus'
             ),
             (
@@ -221,7 +222,7 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 88.00::numeric,
                 'Completa',
-                'https://images.unsplash.com/photo-1562774053-701939374585?w=1200',
+                'https://universidadeuropea.com/resources/media/images/villaviciosa-hero.efd47ee3.fill-767x384.webp',
                 'Fulbright'
             ),
             (
@@ -233,7 +234,7 @@ begin
                 'Relaciones Internacionales',
                 90.00::numeric,
                 'Completa',
-                'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=1200',
+                'https://estaticos.esmadrid.com/cdn/farfuture/RumHAyojQs_7Dej9WzTL7_3n8x55bRc52zdgMo57rhE/mtime:1574770300/sites/default/files/recursosturisticos/infoturistica/ciudad_universitaria_0.jpg',
                 'Fundación Carolina'
             ),
             (
@@ -245,7 +246,7 @@ begin
                 'Psicología',
                 78.00::numeric,
                 'Parcial',
-                'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200',
+                'https://www.ucr.ac.cr/medios/fotos/2019/foto-ucr-25c59f66adbd1f.jpg',
                 'OEA'
             ),
             (
@@ -257,7 +258,7 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 85.00::numeric,
                 'Completa',
-                'https://images.unsplash.com/photo-1491841550275-ad7854e35ca6?w=1200',
+                'https://d26uhjq9x2kecg.cloudfront.net/generated-images/cdd18277-24bb-4e5b-a578-b8ecf162a9c1.jpg',
                 'MEXT'
             ),
             (
@@ -269,7 +270,7 @@ begin
                 'Ingeniería Civil',
                 89.00::numeric,
                 'Completa',
-                'https://images.unsplash.com/photo-1492538368677-f6e0afe31dcc?w=1200',
+                'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRVe_YRHSPNHWvqXX9FlhI2H_1jDZdf-cTWlsRs5NyhXMiikYv5d4xW6JM&s=10',
                 'Eiffel'
             ),
             (
@@ -281,7 +282,7 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 82.00::numeric,
                 'Manutención',
-                'https://images.unsplash.com/photo-1513258496099-48168024aec0?w=1200',
+                'https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6a/Universidad_de_Sevilla_%28rectorado%29_001_%28cropped%29.jpg/330px-Universidad_de_Sevilla_%28rectorado%29_001_%28cropped%29.jpg?utm_source=es.wikipedia.org&utm_campaign=parser&utm_content=thumbnail',
                 'Santander'
             ),
             (
@@ -293,7 +294,7 @@ begin
                 'Psicología',
                 75.00::numeric,
                 'Manutención',
-                'https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1200',
+                'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQbh6foQ0cKIN8yq61liNSEFtnMgwr_ypBWyCwFSa44bA&s=10',
                 'Equidad Social'
             ),
             (
@@ -307,7 +308,128 @@ begin
                 'Manutención',
                 'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200',
                 'STEM'
-            )
+            ),
+			(
+    'Beca Innovación Educativa UPNFM - Universidad de Granada',
+    'Programa orientado a estudiantes de pedagogía y educación.',
+    date '2027-06-30',
+    'Universidad de Granada (UGR)',
+    'Pregrado',
+    'Pedagogía y Ciencias de la Educación',
+    80.00::numeric,
+    'Completa',
+    'https://ppandalucia.es/wp-content/uploads/2025/02/1737032485017facultaddeodontologiaEst-1.jpg',
+    'Universidad de Granada'
+),
+(
+    'Beca Educación Inclusiva Internacional',
+    'Formación en innovación educativa y educación inclusiva.',
+    date '2027-07-15',
+    'Universidad de Sevilla (US)',
+    'Pregrado',
+    'Pedagogía y Ciencias de la Educación',
+    78.00::numeric,
+    'Parcial',
+    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1a/08/e2/92/photo0jpg.jpg?w=900&h=500&s=1',
+    'Universidad de Sevilla'
+),
+(
+    'Beca Ciencias de la Salud Internacional',
+    'Movilidad para estudiantes de salud y medicina.',
+    date '2027-05-20',
+    'Universidad de Costa Rica (UCR)',
+    'Pregrado',
+    'Medicina',
+    82.00::numeric,
+    'Completa',
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTKvppSsnw_QJf1cBPhmIf_P8qsUze_2LbkLiwseyQ1li5pQ1UoYFFYeqJt&s=10',
+    'Universidad de Costa Rica'
+),
+(
+    'Beca Psicología Clínica Internacional',
+    'Especialización en intervención psicológica.',
+    date '2027-08-10',
+    'Universidad Andrés Bello',
+    'postgrado',
+    'Psicología',
+    80.00::numeric,
+    'Parcial',
+    'https://facultades.unab.cl/wp-content/uploads/2021/05/Enmascarar-grupo-5@2x.jpg',
+    'Universidad Andrés Bello'
+),
+(
+    'Beca Negocios Globales UJCV',
+    'Formación en comercio y negocios internacionales.',
+    date '2027-07-30',
+    'Universidad Nacional Autónoma de México (UNAM)',
+    'Pregrado',
+    'Comercio Internacional',
+    78.00::numeric,
+    'Manutención',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Biblioteca_central_de_la_UNAM.jpg/330px-Biblioteca_central_de_la_UNAM.jpg?utm_source=es.wikipedia.org&utm_campaign=parser&utm_content=thumbnail',
+    'UNAM'
+),
+(
+    'Beca Ingeniería Industrial Alemania',
+    'Especialización para ingenieros industriales.',
+    date '2027-09-01',
+    'Universidad Técnica de Múnich (TUM)',
+    'postgrado',
+    'Ingeniería Industrial',
+    84.00::numeric,
+    'Completa',
+    'https://d26uhjq9x2kecg.cloudfront.net/generated-images/cdd18277-24bb-4e5b-a578-b8ecf162a9c1.jpg',
+    'TUM'
+),
+(
+    'Beca Transformación Digital Europea',
+    'Capacitación en transformación digital.',
+    date '2027-11-01',
+    'Universidad Europea (UE)',
+    'postgrado',
+    'Ingeniería en Sistemas Computacionales',
+    83.00::numeric,
+    'Manutención',
+    'https://universidadeuropea.com/resources/media/images/villaviciosa-hero.efd47ee3.fill-767x384.webp',
+    'Universidad Europea'
+),
+(
+    'Beca Ciberseguridad Internacional',
+    'Especialización en seguridad informática.',
+    date '2027-12-10',
+    'Universidad de Málaga (UMA)',
+    'postgrado',
+    'Ingeniería en Sistemas Computacionales',
+    85.00::numeric,
+    'Completa',
+    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1b/e2/ab/57/universidad-de-malaga.jpg?w=1200&h=-1&s=1',
+    'Universidad de Málaga'
+),
+(
+    'Beca Relaciones Internacionales Avanzadas',
+    'Programa de movilidad en relaciones internacionales.',
+    date '2027-08-25',
+    'Universidad Complutense de Madrid',
+    'postgrado',
+    'Relaciones Internacionales',
+    82.00::numeric,
+    'Parcial',
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ17Z4-HuFinujqsDGP_poXfHuOe4FhKrrdVXCMbJ0cwW6iQy9YVHSXL14&s=10',
+    'Universidad Complutense'
+),
+(
+    'Beca Innovación Empresarial Internacional',
+    'Desarrollo de negocios y emprendimiento global.',
+    date '2027-10-15',
+    'Tecnológico de Monterrey',
+    'postgrado',
+    'Administración de Empresas',
+    81.00::numeric,
+    'Manutención',
+    'https://conecta.tec.mx/sites/default/files/styles/header_full/public/2021-06/campus-tec-de-monterrey-conecta.webp?itok=nM6Xpnnp',
+    'Tecnológico de Monterrey'
+)
+			
         ) as v(
             titulo, descripcion, fecha_limite, institucion_destino,
             nivel, carrera, indice_minimo, tipo_beca, portada_url, portada_titulo
@@ -319,11 +441,11 @@ begin
         limit 1;
 
         if v_id_oportunidad is null then
-    insert into oportunidad (
-        id_tipo_oportunidad, titulo, descripcion, fecha_limite,
-        id_institucion_destino, id_nivel, id_carrera, id_admin_publicador
-    )
-    values (
+            insert into oportunidad (
+                id_tipo_oportunidad, titulo, descripcion, fecha_limite,
+                id_institucion_destino, id_nivel, id_carrera, id_admin_publicador
+            )
+            values (
                 v_tipo_beca_op,
                 rec.titulo,
                 rec.descripcion,
@@ -332,11 +454,11 @@ begin
                 (select id_nivel from nivel_academico where nombre = rec.nivel),
                 case when rec.carrera is null then null else (select id_carrera from carrera where nombre = rec.carrera) end,
                 v_admin_id
-     )
+            )
             returning id_oportunidad into v_id_oportunidad;
 
-insert into beca (id_oportunidad, indice_minimo, id_tipo_beca)
-values (
+            insert into beca (id_oportunidad, indice_minimo, id_tipo_beca)
+            values (
                 v_id_oportunidad,
                 rec.indice_minimo,
                 (select id_tipo_beca from tipo_beca where nombre = rec.tipo_beca)
@@ -376,11 +498,10 @@ begin
         select *
         from (values
             (
-
-        'Intercambio Académico en Ingeniería Informática y Sistemas - Universidad de Málaga (UMA)',
-        'Movilidad semestral en la E.T.S. de Ingeniería Informática de la Universidad de Málaga (España) para cursar asignaturas de desarrollo de software, bases de datos y redes bajo convenio bilateral.',
-        date '2027-01-18',
-        'Universidad Nacional Autónoma de Honduras(UNAH)',
+                'Intercambio Académico en Ingeniería Informática y Sistemas - Universidad de Málaga (UMA)',
+                'Movilidad semestral en la E.T.S. de Ingeniería Informática de la Universidad de Málaga (España) para cursar asignaturas de desarrollo de software, bases de datos y redes bajo convenio bilateral.',
+                date '2027-01-18',
+                'Universidad Nacional Autónoma de Honduras(UNAH)',
                 'Universidad de Málaga (UMA)',
                 'Pregrado',
                 'Ingeniería en Sistemas Computacionales',
@@ -399,7 +520,7 @@ begin
                 'Arquitectura',
                 3,
                 'Semestral',
-                'https://images.unsplash.com/photo-1562774053-701939374585?w=1200',
+                'https://tecscience.tec.mx/es/wp-content/uploads/sites/8/2023/09/Tec-de-Monterrey-la-cuarta-mejor-universidad-en-AL.jpg',
                 'Tecnológico de Monterrey'
             ),
             (
@@ -412,7 +533,7 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 10,
                 'Semestral',
-                'https://images.unsplash.com/photo-1562774053-701939374585?w=1200',
+                'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1a/08/e2/92/photo0jpg.jpg?w=900&h=500&s=1',
                 'Sevilla'
             ),
             (
@@ -425,7 +546,7 @@ begin
                 'Arquitectura',
                 12,
                 'Semestral',
-                'https://images.unsplash.com/photo-1541339907198-e08756dedf3f?w=1200',
+                'https://ppandalucia.es/wp-content/uploads/2025/02/1737032485017facultaddeodontologiaEst-1.jpg',
                 'Granada'
             ),
             (
@@ -451,7 +572,7 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 15,
                 'Semestral',
-                'https://images.unsplash.com/photo-1562774053-701939374585?w=1200',
+                'https://conecta.tec.mx/sites/default/files/styles/header_full/public/2021-06/campus-tec-de-monterrey-conecta.webp?itok=nM6Xpnnp',
                 'Tecnológico Monterrey'
             ),
             (
@@ -464,7 +585,7 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 10,
                 'Semestral',
-                'https://images.unsplash.com/photo-1517486808906-6ca8b3f04846?w=1200',
+                'https://www.ucr.ac.cr/medios/fotos/2019/foto-ucr-25c59f66adbd1f.jpg',
                 'Costa Rica'
             ),
             (
@@ -477,7 +598,7 @@ begin
                 'Psicología',
                 7,
                 'Anual',
-                'https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?w=1200',
+                'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSnNIc-tQycKTxLiGrey9UEDnE3jimKHquY0Mt3DMChPfYJiJO1T4Md1co&s=10',
                 'Javeriana'
             ),
             (
@@ -490,7 +611,7 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 9,
                 'Semestral',
-                'https://images.unsplash.com/photo-1522202176988-66273c2fd55f?w=1200',
+                'https://facultades.unab.cl/wp-content/uploads/2021/05/Enmascarar-grupo-5@2x.jpg',
                 'Andrés Bello'
             ),
             (
@@ -503,7 +624,7 @@ begin
                 'Ingeniería Mecatrónica',
                 5,
                 'Anual',
-                'https://images.unsplash.com/photo-1491841550275-ad7854e35ca6?w=1200',
+                'https://d26uhjq9x2kecg.cloudfront.net/generated-images/cdd18277-24bb-4e5b-a578-b8ecf162a9c1.jpg',
                 'TUM'
             ),
             (
@@ -516,7 +637,7 @@ begin
                 'Ingeniería Civil',
                 8,
                 'Semestral',
-                'https://images.unsplash.com/photo-1492538368677-f6e0afe31dcc?w=1200',
+                'https://blogs.unah.edu.hn/assets/presencia-universitaria/blog/12445/universidad-valladolid.jpg',
                 'Valladolid'
             ),
             (
@@ -529,9 +650,140 @@ begin
                 'Ingeniería en Sistemas Computacionales',
                 14,
                 'Semestral',
-                'https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=1200',
+                'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Biblioteca_central_de_la_UNAM.jpg/330px-Biblioteca_central_de_la_UNAM.jpg?utm_source=es.wikipedia.org&utm_campaign=parser&utm_content=thumbnail',
                 'UNAM'
-            )
+            ),
+			(
+    'Intercambio UPNFM - Universidad de Sevilla',
+    'Programa académico para estudiantes de educación.',
+    date '2027-08-15',
+    'Universidad Pedagógica Nacional Francisco Morazán(UPNFM)',
+    'Universidad de Sevilla (US)',
+    'Pregrado',
+    'Pedagogía y Ciencias de la Educación',
+    8,
+    'Semestral',
+    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1a/08/e2/92/photo0jpg.jpg?w=900&h=500&s=1',
+    'Sevilla'
+),
+(
+    'Intercambio UPNFM - Universidad de Granada',
+    'Movilidad internacional para formación docente.',
+    date '2027-09-01',
+    'Universidad Pedagógica Nacional Francisco Morazán(UPNFM)',
+    'Universidad de Granada (UGR)',
+    'Pregrado',
+    'Lenguas Extranjeras',
+    8,
+    'Semestral',
+    'https://ppandalucia.es/wp-content/uploads/2025/02/1737032485017facultaddeodontologiaEst-1.jpg',
+    'Granada'
+),
+(
+    'Intercambio UPNFM - Valladolid',
+    'Programa de intercambio académico europeo.',
+    date '2027-10-01',
+    'Universidad Pedagógica Nacional Francisco Morazán(UPNFM)',
+    'Universidad de Valladolid (UVa)',
+    'Pregrado',
+    'Pedagogía y Ciencias de la Educación',
+    6,
+    'Anual',
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSxB02eirtcpo_S-qnly699ZH2isR1-FNWvWzYF4LRb46prME_hAtOMZ2I&s=10',
+    'Valladolid'
+),
+(
+    'Intercambio UNICAH - Universidad de Costa Rica',
+    'Movilidad para estudiantes de medicina.',
+    date '2027-09-15',
+    'Universidad Católica de Honduras(UNICAH)',
+    'Universidad de Costa Rica (UCR)',
+    'Pregrado',
+    'Medicina',
+    7,
+    'Semestral',
+    'https://www.ucr.ac.cr/medios/fotos/2019/foto-ucr-25c59f66adbd1f.jpg',
+    'Costa Rica'
+),
+(
+    'Intercambio UNICAH - Andrés Bello',
+    'Programa internacional de psicología.',
+    date '2027-09-20',
+    'Universidad Católica de Honduras(UNICAH)',
+    'Universidad Andrés Bello',
+    'Pregrado',
+    'Psicología',
+    5,
+    'Semestral',
+    'https://facultades.unab.cl/wp-content/uploads/2021/05/Enmascarar-grupo-5@2x.jpg',
+    'Andrés Bello'
+),
+(
+    'Intercambio UJCV - UNAM',
+    'Movilidad para estudiantes de comercio internacional.',
+    date '2027-11-01',
+    'Universidad José Cecilio del Valle(UJCV)',
+    'Universidad Nacional Autónoma de México (UNAM)',
+    'Pregrado',
+    'Comercio Internacional',
+    7,
+    'Semestral',
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/49/Biblioteca_central_de_la_UNAM.jpg/330px-Biblioteca_central_de_la_UNAM.jpg?utm_source=es.wikipedia.org&utm_campaign=parser&utm_content=thumbnail',
+    'UNAM'
+),
+(
+    'Intercambio UJCV - Universidad Complutense',
+    'Programa académico en relaciones internacionales.',
+    date '2027-10-25',
+    'Universidad José Cecilio del Valle(UJCV)',
+    'Universidad Complutense de Madrid',
+    'Pregrado',
+    'Relaciones Internacionales',
+    6,
+    'Semestral',
+    'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ17Z4-HuFinujqsDGP_poXfHuOe4FhKrrdVXCMbJ0cwW6iQy9YVHSXL14&s=10',
+    'Complutense'
+),
+(
+    'Intercambio UTH - Universidad Técnica de Múnich',
+    'Movilidad tecnológica e industrial.',
+    date '2027-11-15',
+    'Universidad Tecnológica de Honduras(UTH)',
+    'Universidad Técnica de Múnich (TUM)',
+    'Pregrado',
+    'Ingeniería Industrial',
+    6,
+    'Anual',
+    'https://d26uhjq9x2kecg.cloudfront.net/generated-images/cdd18277-24bb-4e5b-a578-b8ecf162a9c1.jpg',
+    'TUM'
+),
+(
+    'Intercambio UTH - Universidad de Málaga',
+    'Programa de sistemas computacionales.',
+    date '2027-11-20',
+    'Universidad Tecnológica de Honduras(UTH)',
+    'Universidad de Málaga (UMA)',
+    'Pregrado',
+    'Ingeniería en Sistemas Computacionales',
+    7,
+    'Semestral',
+    'https://dynamic-media-cdn.tripadvisor.com/media/photo-o/1b/e2/ab/57/universidad-de-malaga.jpg?w=1200&h=-1&s=1',
+    'Málaga'
+),
+(
+    'Intercambio UTH - Tecnológico de Monterrey',
+    'Programa de mecatrónica internacional.',
+    date '2027-12-01',
+    'Universidad Tecnológica de Honduras(UTH)',
+    'Tecnológico de Monterrey',
+    'Pregrado',
+    'Ingeniería Mecatrónica',
+    6,
+    'Anual',
+    'https://conecta.tec.mx/sites/default/files/styles/header_full/public/2021-06/campus-tec-de-monterrey-conecta.webp?itok=nM6Xpnnp',
+    'Tecnológico de Monterrey'
+)
+			
         ) as v(
             titulo, descripcion, fecha_limite, universidad_origen, institucion_destino,
             nivel, carrera, cupos_disponibles, modalidad, portada_url, portada_titulo
@@ -558,8 +810,9 @@ begin
                 v_admin_id
             )
             returning id_oportunidad into v_id_oportunidad;
+
             insert into intercambio (
-                 id_oportunidad, id_universidad_origen, cupos_disponibles, id_modalidad
+                id_oportunidad, id_universidad_origen, cupos_disponibles, id_modalidad
             )
             values (
                 v_id_oportunidad,
@@ -572,7 +825,7 @@ begin
         if not exists (
             select 1 from multimedia_oportunidad where id_oportunidad = v_id_oportunidad
         ) then
-        insert into multimedia_oportunidad (
+            insert into multimedia_oportunidad (
                 id_oportunidad, id_tipo_multimedia, url_archivo, titulo_descriptivo, es_portada
             )
             values (
@@ -581,7 +834,6 @@ begin
         end if;
     end loop;
 end $$;
-
 -- Interacciones de demostración
 insert into interaccion (id_estudiante, id_oportunidad, id_estado)
 select
@@ -606,3 +858,27 @@ cross join oportunidad o
 where u.correo = 'diego.alvarez@unitec.edu'
   and o.titulo = 'Intercambio Académico en Arquitectura - Tecnológico de Monterrey'
 on conflict (id_estudiante, id_oportunidad) do nothing;
+
+UPDATE institucion
+SET logo_url = 'https://moodleonline.unicah.edu/pluginfile.php/1/theme_edash/main_footer_logo/1792260344/HorizontalBlancoNegro.png'
+WHERE nombre = 'Universidad Católica de Honduras(UNICAH)';
+
+UPDATE institucion
+SET logo_url = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRi4sC_b1J3OqJu463QoWK1zA7KNVtr6fiwRpj2GNH08g&s=10'
+WHERE nombre = 'Universidad José Cecilio del Valle(UJCV)';
+
+UPDATE institucion
+SET logo_url = 'https://directorioicc.sela.org/wp-content/uploads/2024/12/Honduras_S1_UNAH.png'
+WHERE nombre = 'Universidad Nacional Autónoma de Honduras(UNAH)';
+
+UPDATE institucion
+SET logo_url = 'https://intellectual-property-helpdesk.ec.europa.eu/sites/default/files/styles/oe_theme_medium_no_crop/public/2020-11/encabprincipal.png?itok=Ori43whP'
+WHERE nombre = 'Universidad Pedagógica Nacional Francisco Morazán(UPNFM)';
+
+UPDATE institucion
+SET logo_url = 'https://faedpyme.es/wp-content/uploads/logo-unitec-logo-horizontal-compuesto-unitec.jpg'
+WHERE nombre = 'Universidad Tecnológica Centroamericana(UNITEC)';
+
+UPDATE institucion
+SET logo_url = 'https://www.uth.hn/wp-content/uploads/2019/12/logo-1.png'
+WHERE nombre = 'Universidad Tecnológica de Honduras(UTH)';
