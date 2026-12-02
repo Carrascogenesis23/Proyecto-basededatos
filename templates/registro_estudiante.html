@@ -28,30 +28,30 @@
                         <input class="form-control" id="login-correo" name="correo" type="email"
                                placeholder="ej. Maria.prueba@unah.hn" required>
                     </div>
-                    <button class="btn btn-primary w-100" type="submit">Entrar con mi correo</button>
+
+                    <div class="mb-3">
+                        <label class="form-label" for="login-password">
+                          Contraseña
+                        </label>
+
+                        <input
+                            class="form-control"
+                            id="login-password"
+                            name="password"
+                            type="password"
+                            required>
+                    </div>
+
+                    <button class="btn btn-primary w-100" type="submit">Iniciar sesion</button>
                 </form>
 
-                {% if estudiantes %}
-                    <hr class="my-4">
-                    <h3 class="h6 text-secondary mb-2">Acceso rápido (perfiles registrados)</h3>
-                    <form method="post" action="{{ url_for('estudiante.iniciar_sesion') }}">
-                        {% if next_url %}
-                            <input type="hidden" name="next" value="{{ next_url }}">
-                        {% endif %}
-                        <div class="mb-3">
-                            <label class="form-label small" for="selector-estudiante">Selecciona un estudiante</label>
-                            <select class="form-select" id="selector-estudiante" name="id_estudiante" required>
-                                <option value="">Elegir perfil...</option>
-                                {% for est in estudiantes %}
-                                    <option value="{{ est.id_estudiante }}">
-                                        {{ est.nombre1 }} {{ est.apellido1 }} — {{ est.universidad_origen }} (Índice {{ est.indice_academico }}%)
-                                    </option>
-                                {% endfor %}
-                            </select>
-                        </div>
-                        <button class="btn btn-outline-primary w-100" type="submit">Usar este perfil</button>
-                    </form>
-                {% endif %}
+                <div class="col-12 col-md-6">
+
+
+
+</div>
+
+
             </div>
         </section>
     </div>
@@ -128,6 +128,14 @@
                                value="{{ form_data.get('indice', '') }}" placeholder="Ej. 88.50" required>
                         <div class="form-text">PostgreSQL valida tu índice al postularte a becas.</div>
                     </div>
+                    <div class="mb-3">
+    <label class="form-label">Contraseña *</label>
+    <input
+        type="password"
+        class="form-control"
+        name="password"
+        required>
+</div>
                     <div class="col-12 pt-2">
                         <button class="btn btn-success px-4" type="submit">Registrarme y abrir mi panel</button>
                     </div>

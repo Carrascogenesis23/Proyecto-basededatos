@@ -1,5 +1,6 @@
 from contextlib import contextmanager
 from decimal import Decimal, InvalidOperation
+from werkzeug.security import (generate_password_hash, check_password_hash)
 
 import psycopg2
 from flask import Blueprint, flash, redirect, render_template, request, session, url_for
@@ -151,6 +152,7 @@ def registro():
         carrera_raw = request.form.get("carrera", "").strip()
         nivel_raw = request.form.get("nivel", "").strip()
         indice_raw = request.form.get("indice", "").strip()
+        password = request.form.get("password", "").strip()
 
         form_data = {
             "nombre1": nombre1,
@@ -190,11 +192,13 @@ def registro():
         else:
             try:
                 with _database_cursor() as cursor:
+                    password_hash = generate_password_hash(password)
                     cursor.execute(
                         """
                         SELECT registrar_estudiante(
-                            %s, %s, %s, %s, %s, %s, %s, %s, %s
-                        ) AS id_usuario
+                           %s, %s, %s, %s, %s,
+                           %s, %s, %s, %s, %s
+                        )AS id_usuario
                         """,
                         (
                             nombre1,
@@ -206,6 +210,7 @@ def registro():
                             id_carrera,
                             id_nivel,
                             indice,
+                            password_hash,
                         ),
                     )
                     id_usuario = cursor.fetchone()["id_usuario"]
@@ -250,47 +255,73 @@ def registro():
 
 @estudiante_bp.post("/estudiante/login")
 def iniciar_sesion():
+
     correo = request.form.get("correo", "").strip().lower()
-    id_estudiante_raw = request.form.get("id_estudiante", "").strip()
+    password = request.form.get("password", "")
 
     perfil = None
+
     with _database_cursor() as cursor:
-        if id_estudiante_raw:
-            try:
-                id_est = int(id_estudiante_raw)
-            except ValueError:
-                id_est = 0
-            if id_est > 0:
-                perfil = _obtener_perfil_estudiante(cursor, id_est)
-        elif correo:
+
+        if correo:
+
             cursor.execute(
                 """
-                SELECT e.id_estudiante
+                SELECT
+                    e.id_estudiante,
+                    e.password_hash
                 FROM estudiante AS e
                 JOIN usuario AS u
-                  ON u.id_usuario = e.id_usuario
+                    ON u.id_usuario = e.id_usuario
                 WHERE lower(u.correo) = %s
                 """,
                 (correo,),
             )
+
             row = cursor.fetchone()
+
             if row is not None:
-                perfil = _obtener_perfil_estudiante(cursor, row["id_estudiante"])
+
+                if not check_password_hash(
+                    row["password_hash"],
+                    password
+                ):
+                    flash(
+                        "Correo o contraseña incorrectos.",
+                        "danger"
+                    )
+                    return redirect(
+                        url_for("estudiante.registro")
+                    )
+
+                perfil = _obtener_perfil_estudiante(
+                    cursor,
+                    row["id_estudiante"]
+                )
 
     if perfil is None:
+
         flash(
-            "No se encontró un estudiante con esos datos. Verifica el correo o regístrate.",
-            "danger",
+            "Correo o contraseña incorrectos.",
+            "danger"
         )
-        return redirect(url_for("estudiante.registro"))
+
+        return redirect(
+            url_for("estudiante.registro")
+        )
 
     session["id_estudiante"] = perfil["id_estudiante"]
+
     flash(
-        f"Sesión iniciada como {perfil['nombre1']} {perfil['apellido1']} (Índice: {perfil['indice_academico']}%).",
+        f"Sesión iniciada como {perfil['nombre1']} "
+        f"{perfil['apellido1']} "
+        f"(Índice: {perfil['indice_academico']}%).",
         "success",
     )
-    return redirect(_safe_next_url("estudiante.mi_panel"))
 
+    return redirect(
+        _safe_next_url("estudiante.mi_panel")
+    )
 
 @estudiante_bp.post("/estudiante/salir")
 def cerrar_sesion():
