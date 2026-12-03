@@ -20,6 +20,7 @@
                 </p>
 
                 <form method="post" action="{{ url_for('estudiante.iniciar_sesion') }}" class="mb-4">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     {% if next_url %}
                         <input type="hidden" name="next" value="{{ next_url }}">
                     {% endif %}
@@ -44,14 +45,11 @@
 
                     <button class="btn btn-primary w-100" type="submit">Iniciar sesion</button>
                 </form>
-
-                <div class="col-12 col-md-6">
-
-
-
-</div>
-
-
+                <p class="text-center mb-0">
+                    <a class="small" href="{{ url_for('password_reset.solicitar', tipo_cuenta='estudiante') }}">
+                        ¿Olvidaste tu contraseña?
+                    </a>
+                </p>
             </div>
         </section>
     </div>
@@ -61,6 +59,7 @@
             <div class="card-body p-4">
                 <h2 class="h4 card-title mb-3" id="registro-heading">Registrar nuevo estudiante</h2>
                 <form method="post" action="{{ url_for('estudiante.registro') }}" class="row g-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="nombre1">Primer nombre *</label>
                         <input class="form-control" id="nombre1" name="nombre1" type="text" maxlength="30"
@@ -128,18 +127,25 @@
                                value="{{ form_data.get('indice', '') }}" placeholder="Ej. 88.50" required>
                         <div class="form-text">PostgreSQL valida tu índice al postularte a becas.</div>
                     </div>
-                    <div class="mb-3">
-    <label class="form-label">Contraseña *</label>
-    <input
-        type="password"
-        class="form-control"
-        name="password"
-        required>
-</div>
+                    <div class="col-12">
+                        <label class="form-label" for="registro-password">Contraseña (mín. 8 caracteres) *</label>
+                        <input class="form-control" id="registro-password" type="password" name="password"
+                               minlength="8" maxlength="128" autocomplete="new-password" required>
+                    </div>
+                    <div class="col-12">
+                        {% if turnstile_site_key %}
+                            <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}" data-action="student_register"></div>
+                        {% else %}
+                            <p class="text-danger small mb-0">El servicio CAPTCHA no está configurado; el registro permanecerá cerrado.</p>
+                        {% endif %}
+                    </div>
                     <div class="col-12 pt-2">
                         <button class="btn btn-success px-4" type="submit">Registrarme y abrir mi panel</button>
                     </div>
                 </form>
+                {% if turnstile_site_key %}
+                    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+                {% endif %}
             </div>
         </section>
     </div>

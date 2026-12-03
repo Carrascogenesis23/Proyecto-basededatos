@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Campus Global | Oportunidades que conectan{% endblock %}
+{% block main_classes %}welcome-main{% endblock %}
+
+{% block content %}
+<section class="welcome-hero" aria-labelledby="welcome-title">
+    <div class="container welcome-hero-inner">
+        <div class="row align-items-center g-4">
+            <div class="col-12 col-lg-7">
+                <div class="welcome-copy">
+                    <p class="welcome-eyebrow">
+                        <i class="bi bi-stars" aria-hidden="true"></i>
+                        Tu futuro académico, sin fronteras
+                    </p>
+                    <h1 class="welcome-title" id="welcome-title">
+                        Una oportunidad puede <span>llevarte más lejos.</span>
+                    </h1>
+                    <p class="welcome-description">
+                        Explora becas e intercambios universitarios en un solo lugar.
+                        Encuentra el siguiente paso para tu formación o conecta a tu
+                        institución con nuevas oportunidades.
+                    </p>
+                    <div class="welcome-actions">
+                        <a class="btn btn-welcome-primary"
+                           href="{{ url_for('becas.listar_becas') }}"
+                           data-page-transition>
+                            Explorar oportunidades
+                            <i class="bi bi-arrow-up-right ms-1" aria-hidden="true"></i>
+                        </a>
+                        <a class="btn btn-welcome-outline"
+                           href="{{ url_for('intercambios.listar_intercambios') }}"
+                           data-page-transition>
+                            Ver intercambios
+                        </a>
+                    </div>
+                    <p class="welcome-quick-note mb-0">
+                        <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>
+                        Convocatorias e instituciones en un mismo portal.
+                    </p>
+                </div>
+            </div>
+            <div class="col-12 col-lg-5">
+                <div class="welcome-art" aria-hidden="true">
+                    <div class="welcome-orbit"></div>
+                    <div class="welcome-orbit welcome-orbit-two"></div>
+                    <div class="welcome-globe">
+                        <i class="bi bi-globe-americas"></i>
+                    </div>
+                    <div class="welcome-floating-card welcome-note-scholarship">
+                        <i class="bi bi-mortarboard-fill"></i>
+                        <span>
+                            <strong>Nuevos destinos</strong>
+                            <small>Becas para explorar</small>
+                        </span>
+                    </div>
+                    <div class="welcome-floating-card welcome-note-exchange">
+                        <i class="bi bi-airplane-fill"></i>
+                        <span>
+                            <strong>Más conexiones</strong>
+                            <small>Intercambios académicos</small>
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="container welcome-paths" aria-labelledby="welcome-paths-title">
+    <div class="welcome-section-heading text-center mx-auto mb-4 mb-lg-5">
+        <p class="eyebrow mb-2">Empieza por aquí</p>
+        <h2 class="display-6 fw-bold mb-3" id="welcome-paths-title">
+            Una plataforma para avanzar juntos
+        </h2>
+        <p class="text-secondary mb-0">
+            Tanto si buscas una oportunidad como si representas a una institución,
+            Campus Global te conecta con el camino indicado.
+        </p>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-12 col-lg-6">
+            <article class="welcome-path-card">
+                <div class="welcome-path-icon">
+                    <i class="bi bi-mortarboard-fill" aria-hidden="true"></i>
+                </div>
+                <h3 class="h4 fw-bold">Soy estudiante</h3>
+                <p>
+                    Descubre becas e intercambios, guarda tus favoritos y gestiona
+                    tus postulaciones desde tu perfil.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-primary" href="{{ url_for('estudiante.registro') }}">
+                        Entrar o crear perfil
+                        <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
+                    <a class="btn btn-outline-primary"
+                       href="{{ url_for('becas.listar_becas') }}"
+                       data-page-transition>
+                        Explorar becas
+                    </a>
+                </div>
+            </article>
+        </div>
+        <div class="col-12 col-lg-6">
+            <article class="welcome-path-card institution">
+                <div class="welcome-path-icon">
+                    <i class="bi bi-buildings-fill" aria-hidden="true"></i>
+                </div>
+                <h3 class="h4 fw-bold">Represento una institución</h3>
+                <p>
+                    Publica oportunidades académicas y administra postulaciones
+                    desde el panel de tu institución.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a class="btn btn-success" href="{{ url_for('admin.login') }}">
+                        Acceso institucional
+                        <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
+                    <a class="btn btn-outline-success"
+                       href="{{ url_for('superadmin.solicitar_institucion') }}">
+                        Solicitar incorporación
+                    </a>
+                </div>
+            </article>
+        </div>
+    </div>
+
+    <div class="welcome-feature-strip mt-4 mt-lg-5">
+        <div class="row g-3">
+            <div class="col-12 col-md-4">
+                <div class="welcome-feature">
+                    <i class="bi bi-search" aria-hidden="true"></i>
+                    <span>Busca por destino y nivel académico</span>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="welcome-feature">
+                    <i class="bi bi-globe2" aria-hidden="true"></i>
+                    <span>Explora intercambios internacionales</span>
+                </div>
+            </div>
+            <div class="col-12 col-md-4">
+                <div class="welcome-feature">
+                    <i class="bi bi-shield-check" aria-hidden="true"></i>
+                    <span>Conecta con instituciones verificadas</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -5,6 +5,7 @@ from flask import Blueprint, abort, flash, render_template, request, session
 from psycopg2.extras import RealDictCursor
 
 from db import get_connection
+from multimedia import extraer_id_youtube
 
 
 becas_bp = Blueprint("becas", __name__)
@@ -147,6 +148,8 @@ def detalle_oportunidad(id):
             LEFT JOIN modalidad_intercambio AS mod_inc
               ON mod_inc.id_modalidad = inc.id_modalidad
             WHERE o.id_oportunidad = %s
+              AND i.activa = TRUE
+              AND (orig.id_institucion IS NULL OR orig.activa = TRUE)
             """,
             (id,),
         )
@@ -167,6 +170,18 @@ def detalle_oportunidad(id):
             (id,),
         )
         multimedia = cursor.fetchall()
+        galeria = []
+        documentos = []
+        for item in multimedia:
+            if item["tipo_multimedia"] == "Imagen":
+                galeria.append(item)
+            elif item["tipo_multimedia"] == "Video":
+                video_id = extraer_id_youtube(item["url_archivo"])
+                if video_id:
+                    item["youtube_video_id"] = video_id
+                    galeria.append(item)
+            elif item["tipo_multimedia"] == "PDF":
+                documentos.append(item)
 
         interaccion_actual = None
         id_estudiante = session.get("id_estudiante")
@@ -188,6 +203,8 @@ def detalle_oportunidad(id):
         "detalle_oportunidad.html",
         oportunidad=oportunidad,
         multimedia=multimedia,
+        galeria=galeria,
+        documentos=documentos,
         interaccion_actual=interaccion_actual,
     )
 

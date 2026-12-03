@@ -16,21 +16,28 @@
                     Institución administradora: <strong>{{ admin_actual.institucion }}</strong>
                 </p>
 
-                {% set tipo_actual = oportunidad.get('tipo_oportunidad') or oportunidad.get('tipo') or 'Beca' %}
+                {% set tipo_predeterminado = 'Intercambio' if admin_actual.pais|lower == 'honduras' else 'Beca' %}
+                {% set tipo_actual = oportunidad.get('tipo_oportunidad') or oportunidad.get('tipo') or tipo_predeterminado %}
 
                 <form method="post"
                       enctype="multipart/form-data"
                       action="{% if modo == 'crear' %}{{ url_for('admin.crear_oportunidad') }}{% else %}{{ url_for('admin.editar_oportunidad', id_oportunidad=oportunidad.id_oportunidad) }}{% endif %}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label" for="tipo">Tipo *</label>
                             {% if modo == 'editar' %}
                                 <input class="form-control" id="tipo" type="text" value="{{ tipo_actual }}" disabled>
                             {% else %}
-                                <select class="form-select" id="tipo" name="tipo" required onchange="alternarCamposTipo()">
-                                    <option value="Beca" {% if tipo_actual == 'Beca' %}selected{% endif %}>Beca</option>
-                                    <option value="Intercambio" {% if tipo_actual == 'Intercambio' %}selected{% endif %}>Intercambio</option>
-                                </select>
+                                <input class="form-control" id="tipo" type="text" value="{{ tipo_actual }}" disabled>
+                                <input type="hidden" name="tipo" value="{{ tipo_actual }}">
+                                <div class="form-text">
+                                    {% if admin_actual.pais|lower == 'honduras' %}
+                                        Las instituciones hondureñas publican oportunidades de intercambio.
+                                    {% else %}
+                                        Las instituciones fuera de Honduras publican oportunidades de beca.
+                                    {% endif %}
+                                </div>
                             {% endif %}
                         </div>
 
@@ -106,7 +113,7 @@
                             <select class="form-select" id="id_institucion_destino" name="id_institucion_destino">
                                 <option value="">Selecciona una institución destino...</option>
                                 {% for inst in instituciones %}
-                                    {% if inst.id_institucion != admin_actual.id_institucion %}
+                                    {% if inst.id_institucion != admin_actual.id_institucion and inst.pais|lower != 'honduras' %}
                                         <option value="{{ inst.id_institucion }}"
                                                 {% if oportunidad.get('id_institucion_destino')|string == inst.id_institucion|string %}selected{% endif %}>
                                             {{ inst.nombre }} ({{ inst.pais }})
@@ -142,6 +149,7 @@
                                 <label class="form-label" for="archivo">Imagen de portada o folleto PDF</label>
                                 <input class="form-control" id="archivo" name="archivo" type="file"
                                        accept=".png,.jpg,.jpeg,.webp,.gif,.pdf">
+                                <div class="form-text">Máximo 10 MB por archivo y 50 MB en total por oportunidad.</div>
                             </div>
                             <div class="col-md-5">
                                 <label class="form-label" for="titulo_archivo">Título descriptivo</label>
@@ -165,12 +173,18 @@
         <div class="col-12 col-lg-5">
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-body p-4">
-                    <h2 class="h5 mb-3">Subir multimedia (static/uploads/)</h2>
+                    <h2 class="h5 mb-2">Multimedia de la oportunidad</h2>
+                    <p class="small text-secondary">
+                        Imágenes: {{ image_count|default(0) }}/10 · Videos de YouTube: {{ youtube_count|default(0) }}/5 ·
+                        Archivos usados: {{ (upload_bytes|default(0) / 1000000)|round(2) }}/50 MB.
+                    </p>
+                    <h3 class="h6 mt-4">Subir imagen o PDF</h3>
                     <form method="post"
                           enctype="multipart/form-data"
                           action="{{ url_for('admin.subir_multimedia', id_oportunidad=oportunidad.id_oportunidad) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                         <div class="mb-3">
-                            <label class="form-label" for="archivo_mult">Archivo (imagen o PDF) *</label>
+                            <label class="form-label" for="archivo_mult">Archivo (imagen o PDF, máximo 10 MB) *</label>
                             <input class="form-control" id="archivo_mult" name="archivo" type="file"
                                    accept=".png,.jpg,.jpeg,.webp,.gif,.pdf" required>
                         </div>
@@ -186,6 +200,23 @@
                         </div>
                         <button class="btn btn-outline-primary w-100" type="submit">Subir archivo</button>
                     </form>
+
+                    <hr class="my-4">
+                    <h3 class="h6">Agregar video de YouTube</h3>
+                    <p class="small text-secondary">Se guarda el enlace, no el archivo de video. Máximo 5 videos por oportunidad.</p>
+                    <form method="post" action="{{ url_for('admin.agregar_video_youtube', id_oportunidad=oportunidad.id_oportunidad) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="mb-3">
+                            <label class="form-label" for="url_video">Enlace de YouTube *</label>
+                            <input class="form-control" id="url_video" name="url_video" type="url"
+                                   placeholder="https://youtu.be/..." maxlength="500" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="titulo_video">Título del video</label>
+                            <input class="form-control" id="titulo_video" name="titulo_video" type="text" maxlength="100">
+                        </div>
+                        <button class="btn btn-outline-danger w-100" type="submit">Guardar video</button>
+                    </form>
                 </div>
             </div>
 
@@ -200,6 +231,8 @@
                                         {% if item.tipo_multimedia|lower == 'imagen' %}
                                             <img src="{{ item.url_archivo }}" alt="{{ item.titulo_descriptivo }}"
                                                  class="rounded" style="width: 48px; height: 48px; object-fit: cover;">
+                                        {% elif item.tipo_multimedia|lower == 'video' %}
+                                            <span class="badge text-bg-danger p-2">YouTube</span>
                                         {% else %}
                                             <span class="badge text-bg-danger p-2">PDF</span>
                                         {% endif %}
@@ -216,12 +249,14 @@
                                     <div class="d-flex gap-1 flex-shrink-0">
                                         {% if item.tipo_multimedia|lower == 'imagen' and not item.es_portada %}
                                             <form method="post" action="{{ url_for('admin.marcar_portada', id_multimedia=item.id_multimedia) }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                                 <button class="btn btn-sm btn-outline-success" type="submit">Portada</button>
                                             </form>
                                         {% endif %}
                                         <form method="post"
                                               action="{{ url_for('admin.eliminar_multimedia', id_multimedia=item.id_multimedia) }}"
                                               onsubmit="return confirm('¿Eliminar este archivo?');">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <button class="btn btn-sm btn-outline-danger" type="submit">Quitar</button>
                                         </form>
                                     </div>

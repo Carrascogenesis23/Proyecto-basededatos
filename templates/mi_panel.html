@@ -23,6 +23,7 @@
             <a class="btn btn-outline-primary" href="{{ url_for('becas.listar_becas') }}">Explorar becas</a>
             <a class="btn btn-outline-primary" href="{{ url_for('intercambios.listar_intercambios') }}">Explorar intercambios</a>
             <form method="post" action="{{ url_for('estudiante.cerrar_sesion') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <button class="btn btn-outline-secondary" type="submit">Cambiar perfil</button>
             </form>
         </div>
@@ -95,6 +96,7 @@
                                         Ver detalle
                                     </a>
                                     <form method="post" action="{{ url_for('estudiante.registrar_interaccion') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="id_oportunidad" value="{{ item.id_oportunidad }}">
                                         <input type="hidden" name="estado" value="Favorito">
                                         <input type="hidden" name="next" value="{{ url_for('estudiante.mi_panel') }}">
@@ -103,6 +105,7 @@
                                         </button>
                                     </form>
                                     <form method="post" action="{{ url_for('estudiante.registrar_interaccion') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="id_oportunidad" value="{{ item.id_oportunidad }}">
                                         <input type="hidden" name="accion" value="eliminar">
                                         <input type="hidden" name="next" value="{{ url_for('estudiante.mi_panel') }}">
@@ -159,6 +162,7 @@
                                 </p>
                                 <div class="mt-auto d-flex flex-wrap gap-2">
                                     <form method="post" action="{{ url_for('estudiante.registrar_interaccion') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="id_oportunidad" value="{{ item.id_oportunidad }}">
                                         <input type="hidden" name="estado" value="Postulado">
                                         <input type="hidden" name="next" value="{{ url_for('estudiante.mi_panel') }}">
@@ -169,6 +173,7 @@
                                         Ver detalle
                                     </a>
                                     <form method="post" action="{{ url_for('estudiante.registrar_interaccion') }}">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                         <input type="hidden" name="id_oportunidad" value="{{ item.id_oportunidad }}">
                                         <input type="hidden" name="accion" value="eliminar">
                                         <input type="hidden" name="next" value="{{ url_for('estudiante.mi_panel') }}">
@@ -212,12 +217,14 @@
                                     <p class="small mb-3"><strong>Índice mínimo:</strong> {{ beca.indice_minimo }}%</p>
                                     <div class="mt-auto d-flex flex-wrap gap-2">
                                         <form method="post" action="{{ url_for('estudiante.registrar_interaccion') }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <input type="hidden" name="id_oportunidad" value="{{ beca.id_oportunidad }}">
                                             <input type="hidden" name="estado" value="Postulado">
                                             <input type="hidden" name="next" value="{{ url_for('estudiante.mi_panel') }}">
                                             <button class="btn btn-sm btn-success" type="submit">Postularme</button>
                                         </form>
                                         <form method="post" action="{{ url_for('estudiante.registrar_interaccion') }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <input type="hidden" name="id_oportunidad" value="{{ beca.id_oportunidad }}">
                                             <input type="hidden" name="estado" value="Favorito">
                                             <input type="hidden" name="next" value="{{ url_for('estudiante.mi_panel') }}">
@@ -264,12 +271,14 @@
                                     <p class="text-secondary small mb-2">{{ inc.institucion_destino }} · {{ inc.pais_destino }}</p>
                                     <div class="mt-auto d-flex flex-wrap gap-2">
                                         <form method="post" action="{{ url_for('estudiante.registrar_interaccion') }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <input type="hidden" name="id_oportunidad" value="{{ inc.id_oportunidad }}">
                                             <input type="hidden" name="estado" value="Postulado">
                                             <input type="hidden" name="next" value="{{ url_for('estudiante.mi_panel') }}">
                                             <button class="btn btn-sm btn-success" type="submit">Postularme</button>
                                         </form>
                                         <form method="post" action="{{ url_for('estudiante.registrar_interaccion') }}">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                                             <input type="hidden" name="id_oportunidad" value="{{ inc.id_oportunidad }}">
                                             <input type="hidden" name="estado" value="Favorito">
                                             <input type="hidden" name="next" value="{{ url_for('estudiante.mi_panel') }}">

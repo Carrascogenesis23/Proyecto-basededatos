@@ -1,0 +1,531 @@
+:root {
+    --campus-ink: #172942;
+    --campus-blue: #1456a0;
+    --campus-blue-dark: #10366d;
+    --campus-sky: #e9f3ff;
+    --campus-mint: #b7f2dc;
+    --campus-shadow: 0 1rem 2.5rem rgba(20, 45, 80, 0.1);
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    color: var(--campus-ink);
+    background: #f5f8fc !important;
+}
+
+.site-navbar {
+    background: linear-gradient(105deg, #1556a0, #10366d);
+    box-shadow: 0 0.35rem 1.25rem rgba(12, 39, 78, 0.16);
+}
+
+.site-navbar .navbar-brand,
+.site-navbar .nav-link {
+    transition: color 180ms ease, transform 180ms ease;
+}
+
+.site-navbar .navbar-brand:hover,
+.site-navbar .nav-link:hover {
+    transform: translateY(-1px);
+}
+
+.site-navbar .nav-link:hover {
+    color: #d7edff;
+}
+
+.btn {
+    transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 0.45rem 1rem rgba(20, 55, 100, 0.15);
+}
+
+.btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.form-control,
+.form-select {
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.page-enter {
+    animation: page-enter 360ms ease-out both;
+}
+
+@keyframes page-enter {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.card-universidad,
+.opportunity-card,
+.welcome-path-card {
+    transition: transform 240ms ease, box-shadow 240ms ease;
+}
+
+.card-universidad:hover,
+.opportunity-card:hover,
+.welcome-path-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--campus-shadow) !important;
+}
+
+.welcome-main {
+    padding: 0 !important;
+}
+
+.welcome-hero {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    color: #fff;
+    transition: transform 420ms ease, opacity 420ms ease, filter 420ms ease;
+    background:
+        radial-gradient(ellipse at 82% 18%, rgba(80, 174, 231, 0.28), transparent 38%),
+        linear-gradient(120deg, #10366d 0%, #1456a0 57%, #16749a 100%);
+}
+
+body.page-transitioning .welcome-hero {
+    transform: scale(0.985);
+    opacity: 0.68;
+    filter: blur(1.5px);
+}
+
+.welcome-hero::before,
+.welcome-hero::after {
+    position: absolute;
+    z-index: -1;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 50%;
+    content: "";
+    pointer-events: none;
+}
+
+.welcome-hero::before {
+    width: 42rem;
+    height: 42rem;
+    top: -25rem;
+    right: -9rem;
+}
+
+.welcome-hero::after {
+    width: 34rem;
+    height: 34rem;
+    right: -5rem;
+    bottom: -27rem;
+}
+
+.welcome-hero-inner {
+    position: relative;
+    z-index: 1;
+    min-height: 34rem;
+    padding-top: clamp(4rem, 8vw, 7rem);
+    padding-bottom: clamp(4rem, 8vw, 7rem);
+}
+
+.welcome-copy {
+    max-width: 42rem;
+}
+
+.welcome-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.5rem 0.8rem;
+    border: 1px solid rgba(255, 255, 255, 0.23);
+    border-radius: 999px;
+    color: #e4f6ff;
+    background: rgba(255, 255, 255, 0.09);
+    font-size: 0.86rem;
+    letter-spacing: 0.02em;
+    animation: welcome-rise 560ms 40ms both;
+}
+
+.welcome-title {
+    max-width: 16ch;
+    margin-top: 1.35rem;
+    font-size: clamp(2.6rem, 5vw, 4.65rem);
+    font-weight: 750;
+    letter-spacing: -0.045em;
+    line-height: 1.04;
+    animation: welcome-rise 620ms 100ms both;
+}
+
+.welcome-title span {
+    color: var(--campus-mint);
+}
+
+.welcome-description {
+    max-width: 38rem;
+    margin-top: 1.25rem;
+    color: rgba(241, 248, 255, 0.84);
+    font-size: clamp(1.05rem, 1.7vw, 1.2rem);
+    line-height: 1.75;
+    animation: welcome-rise 620ms 160ms both;
+}
+
+.welcome-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.8rem;
+    margin-top: 1.8rem;
+    animation: welcome-rise 620ms 220ms both;
+}
+
+.welcome-actions .btn {
+    padding: 0.75rem 1.15rem;
+}
+
+.btn-welcome-primary {
+    color: #12396f;
+    background: #fff;
+    border-color: #fff;
+    font-weight: 650;
+}
+
+.btn-welcome-primary:hover {
+    color: #10366d;
+    background: #eaf6ff;
+    border-color: #eaf6ff;
+}
+
+.btn-welcome-outline {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.52);
+}
+
+.btn-welcome-outline:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #fff;
+}
+
+.welcome-quick-note {
+    margin-top: 1.35rem;
+    color: rgba(232, 244, 255, 0.76);
+    font-size: 0.9rem;
+    animation: welcome-rise 620ms 280ms both;
+}
+
+.welcome-art {
+    position: relative;
+    display: grid;
+    min-height: 25rem;
+    place-items: center;
+    animation: art-arrive 800ms 180ms both;
+}
+
+.welcome-orbit {
+    position: absolute;
+    width: min(27rem, 82vw);
+    aspect-ratio: 1;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50%;
+    animation: orbit-drift 30s linear infinite;
+}
+
+.welcome-orbit::before,
+.welcome-orbit::after {
+    position: absolute;
+    width: 0.7rem;
+    height: 0.7rem;
+    border-radius: 50%;
+    background: var(--campus-mint);
+    box-shadow: 0 0 1.3rem rgba(183, 242, 220, 0.8);
+    content: "";
+}
+
+.welcome-orbit::before {
+    top: 16%;
+    left: 18%;
+}
+
+.welcome-orbit::after {
+    right: 12%;
+    bottom: 24%;
+    width: 0.45rem;
+    height: 0.45rem;
+    background: #b8dfff;
+}
+
+.welcome-orbit-two {
+    width: min(20rem, 64vw);
+    border-style: dashed;
+    border-color: rgba(255, 255, 255, 0.18);
+    animation-direction: reverse;
+    animation-duration: 42s;
+}
+
+.welcome-globe {
+    display: grid;
+    width: 13rem;
+    aspect-ratio: 1;
+    place-items: center;
+    border: 1px solid rgba(255, 255, 255, 0.48);
+    border-radius: 50%;
+    color: #d8f8ff;
+    background:
+        radial-gradient(circle at 30% 25%, rgba(194, 248, 231, 0.55), transparent 20%),
+        linear-gradient(145deg, rgba(152, 220, 255, 0.32), rgba(11, 42, 94, 0.62));
+    box-shadow:
+        inset -1rem -1.5rem 3rem rgba(8, 32, 75, 0.36),
+        0 1.5rem 4rem rgba(4, 25, 62, 0.26);
+    animation: globe-float 5s ease-in-out infinite;
+}
+
+.welcome-globe i {
+    font-size: 7rem;
+    text-shadow: 0 0.5rem 1.5rem rgba(8, 32, 75, 0.24);
+}
+
+.welcome-floating-card {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.85rem 1rem;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: 1rem;
+    color: #17314f;
+    background: rgba(255, 255, 255, 0.94);
+    box-shadow: 0 1rem 2.5rem rgba(8, 32, 75, 0.22);
+    animation: note-float 5.5s ease-in-out infinite;
+}
+
+.welcome-floating-card i {
+    display: grid;
+    width: 2.55rem;
+    height: 2.55rem;
+    place-items: center;
+    border-radius: 0.8rem;
+    color: #1556a0;
+    background: #e9f3ff;
+    font-size: 1.25rem;
+}
+
+.welcome-floating-card strong,
+.welcome-floating-card small {
+    display: block;
+}
+
+.welcome-floating-card small {
+    margin-top: 0.1rem;
+    color: #66788c;
+}
+
+.welcome-note-scholarship {
+    top: 12%;
+    right: 0;
+}
+
+.welcome-note-exchange {
+    bottom: 12%;
+    left: 0;
+    animation-delay: -2.4s;
+}
+
+.welcome-paths {
+    padding-top: clamp(3.5rem, 7vw, 5.5rem);
+    padding-bottom: clamp(3.5rem, 7vw, 5.5rem);
+}
+
+.welcome-section-heading {
+    max-width: 44rem;
+}
+
+.welcome-section-heading .eyebrow {
+    color: var(--campus-blue);
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+.welcome-path-card {
+    height: 100%;
+    padding: clamp(1.4rem, 3vw, 2rem);
+    border: 1px solid #e6edf5;
+    border-radius: 1.25rem;
+    background: #fff;
+    box-shadow: 0 0.5rem 1.6rem rgba(20, 45, 80, 0.055);
+}
+
+.welcome-path-icon {
+    display: grid;
+    width: 3.2rem;
+    height: 3.2rem;
+    place-items: center;
+    margin-bottom: 1.2rem;
+    border-radius: 1rem;
+    color: #1556a0;
+    background: var(--campus-sky);
+    font-size: 1.45rem;
+}
+
+.welcome-path-card.institution .welcome-path-icon {
+    color: #16725e;
+    background: #e2f7ef;
+}
+
+.welcome-path-card p {
+    min-height: 3.2rem;
+    color: #617287;
+    line-height: 1.65;
+}
+
+.welcome-path-card .btn {
+    margin-top: 0.6rem;
+}
+
+.welcome-feature-strip {
+    padding: 1rem;
+    border: 1px solid rgba(20, 86, 160, 0.08);
+    border-radius: 1rem;
+    background: #edf5fd;
+}
+
+.welcome-feature {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    color: #38536f;
+    font-size: 0.95rem;
+}
+
+.welcome-feature i {
+    color: #168263;
+    font-size: 1.1rem;
+}
+
+.page-transition-overlay {
+    position: fixed;
+    z-index: 2000;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(circle at 32% 40%, #2782b9 0%, #1556a0 46%, #10366d 100%);
+    clip-path: circle(0 at var(--transition-origin-x, 50vw) var(--transition-origin-y, 50vh));
+    transition: clip-path 420ms cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+body.page-transitioning .page-transition-overlay {
+    clip-path: circle(150vmax at var(--transition-origin-x, 50vw) var(--transition-origin-y, 50vh));
+}
+
+@keyframes welcome-rise {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes art-arrive {
+    from {
+        opacity: 0;
+        transform: translateX(16px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes orbit-drift {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes globe-float {
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+@keyframes note-float {
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@media (max-width: 991.98px) {
+    .welcome-hero-inner {
+        min-height: unset;
+    }
+
+    .welcome-art {
+        min-height: 23rem;
+        margin-top: 1rem;
+    }
+
+    .welcome-note-scholarship {
+        right: 4%;
+    }
+
+    .welcome-note-exchange {
+        left: 4%;
+    }
+}
+
+@media (max-width: 575.98px) {
+    .welcome-title {
+        font-size: clamp(2.5rem, 12vw, 3.5rem);
+    }
+
+    .welcome-art {
+        min-height: 20rem;
+    }
+
+    .welcome-globe {
+        width: 10.5rem;
+    }
+
+    .welcome-globe i {
+        font-size: 5.7rem;
+    }
+
+    .welcome-floating-card {
+        padding: 0.65rem 0.75rem;
+        font-size: 0.88rem;
+    }
+
+    .welcome-note-scholarship {
+        top: 8%;
+    }
+
+    .welcome-note-exchange {
+        bottom: 7%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+    }
+}

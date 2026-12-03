@@ -105,22 +105,10 @@ join pais p on p.nombre = v.pais_nombre
 on conflict (nombre, id_pais) do nothing;
 
 -- Usuarios de demostración:
--- Admin: movilidad@unah.edu.hn / admin123
 -- Estudiantes: Maria.prueba@unah.hn y diego.alvarez@unitec.edu / estudiante123
+-- No se crea una cuenta administrativa predefinida; el acceso requiere invitación.
 do $$
 begin
-    if not exists (select 1 from usuario where correo = 'movilidad@unah.edu.hn') then
-        perform registrar_admin_universidad(
-            'Carlos',
-            null,
-            'Reyes',
-            'Mendoza',
-            'movilidad@unah.edu.hn',
-            (select id_institucion from institucion where nombre = 'Universidad Nacional Autónoma de Honduras(UNAH)'),
-            'scrypt:32768:8:1$RTbMz3jehNO0lcFt$b1571fd8ee8492a287d490f2486a9deb868326c5dab88a0a32451619d881d15c14b31050a6511d2573e2ee664ba3161bd393a08cf52086a3587d9b45069882ef'
-        );
-    end if;
-
     if not exists (select 1 from usuario where correo = 'Maria.prueba@unah.hn') then
         perform registrar_estudiante(
             'Maria', null, 'Reyes', 'Cruz',
@@ -157,10 +145,7 @@ declare
 begin
     select id_tipo_oportunidad into v_tipo_beca_op from tipo_oportunidad where nombre = 'Beca';
     select id_tipo_multimedia into v_tipo_imagen from tipo_multimedia where nombre = 'Imagen';
-    select a.id_admin into v_admin_id
-    from administrador_universidad a
-    join usuario u on a.id_usuario = u.id_usuario
-    where u.correo = 'movilidad@unah.edu.hn';
+    v_admin_id := NULL;
 
     for rec in
         select *
@@ -489,10 +474,7 @@ declare
 begin
     select id_tipo_oportunidad into v_tipo_inc_op from tipo_oportunidad where nombre = 'Intercambio';
     select id_tipo_multimedia into v_tipo_imagen from tipo_multimedia where nombre = 'Imagen';
-    select a.id_admin into v_admin_id
-    from administrador_universidad a
-    join usuario u on a.id_usuario = u.id_usuario
-    where u.correo = 'movilidad@unah.edu.hn';
+    v_admin_id := NULL;
 
     for rec in
         select *

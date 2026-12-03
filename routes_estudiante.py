@@ -3,9 +3,10 @@ from decimal import Decimal, InvalidOperation
 from werkzeug.security import (generate_password_hash, check_password_hash)
 
 import psycopg2
-from flask import Blueprint, flash, redirect, render_template, request, session, url_for
+from flask import Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from psycopg2.extras import RealDictCursor
 
+from auth_security import validate_password, verify_turnstile
 from db import get_connection
 
 
@@ -82,6 +83,7 @@ def _cargar_catalogos_registro(cursor):
         JOIN pais AS p
           ON p.id_pais = i.id_pais
         WHERE p.nombre = 'Honduras'
+          AND i.activa = TRUE
         ORDER BY i.nombre
         """
     )
@@ -152,7 +154,7 @@ def registro():
         carrera_raw = request.form.get("carrera", "").strip()
         nivel_raw = request.form.get("nivel", "").strip()
         indice_raw = request.form.get("indice", "").strip()
-        password = request.form.get("password", "").strip()
+        password = request.form.get("password", "")
 
         form_data = {
             "nombre1": nombre1,
@@ -169,6 +171,15 @@ def registro():
         errores = []
         if not nombre1 or not apellido1 or not correo:
             errores.append("Completa primer nombre, primer apellido y correo electrónico.")
+        password_error = validate_password(password)
+        if password_error:
+            errores.append(password_error)
+        if not verify_turnstile(
+            request.form.get("cf-turnstile-response", ""),
+            request.remote_addr,
+            "student_register",
+        ):
+            errores.append("No se pudo verificar el CAPTCHA. Completa el desafío e inténtalo de nuevo.")
 
         try:
             id_universidad = int(universidad_raw)
@@ -222,6 +233,7 @@ def registro():
                     estudiante_row = cursor.fetchone()
 
                 if estudiante_row is not None:
+                    session.clear()
                     session["id_estudiante"] = estudiante_row["id_estudiante"]
 
                 flash(
@@ -250,6 +262,7 @@ def registro():
         estudiantes=estudiantes,
         form_data=form_data,
         next_url=request.args.get("next", ""),
+        turnstile_site_key=current_app.config["TURNSTILE_SITE_KEY"],
     )
 
 
@@ -282,9 +295,8 @@ def iniciar_sesion():
 
             if row is not None:
 
-                if not check_password_hash(
-                    row["password_hash"],
-                    password
+                if not row["password_hash"] or not check_password_hash(
+                    row["password_hash"], password
                 ):
                     flash(
                         "Correo o contraseña incorrectos.",
@@ -310,6 +322,7 @@ def iniciar_sesion():
             url_for("estudiante.registro")
         )
 
+    session.clear()
     session["id_estudiante"] = perfil["id_estudiante"]
 
     flash(

@@ -1,31 +1,59 @@
-# Panel Administrativo (Representantes Universitarios)
+# Panel administrativo universitario
 
-Este documento resume los componentes agregados para la gestión administrativa de becas, intercambios, multimedia y revisión de postulaciones.
+El panel permite a un representante gestionar las oportunidades de su universidad y revisar sus postulaciones. Las operaciones de escritura requieren sesión y token CSRF.
 
-## Archivos añadidos y modificados
+## Invitaciones administrativas
 
-- `routes_admin.py`: Blueprint `admin` (`/admin`) con autenticación institucional, CRUD de oportunidades, gestión de multimedia local y cambio de estado de postulaciones.
-- `app.py`: registro de `admin_bp` y límite de subida de archivos (`MAX_CONTENT_LENGTH = 10 MB`).
-- `templates/base.html`: enlaces de acceso y cierre de sesión administrativo en la barra de navegación.
-- `templates/admin_login.html`: inicio de sesión de administradores.
-- `templates/admin_registro.html`: registro de nuevos administradores universitarios.
-- `templates/admin_panel.html`: listado de oportunidades de la institución y tabla de postulaciones recientes.
-- `templates/admin_oportunidad_form.html`: formulario de creación/edición de becas e intercambios y gestión de archivos en `static/uploads/`.
-- `static/uploads/.gitkeep`: mantiene el directorio de almacenamiento local para imágenes y folletos PDF.
+El registro en `/admin/registro` no permite escoger una universidad. El responsable del sistema emite un `Id_Acceso` vinculado a una institución y correo:
 
-## Integración con la base de datos (`Script.sql`)
+```powershell
+python manage_invitaciones.py --institucion 1 --correo representante@universidad.edu.hn
+```
 
-1. **Sesiones institucionales:**
-   - El registro llama a `registrar_admin_universidad(...)` almacenando el hash generado con `werkzeug.security.generate_password_hash`.
-   - El inicio de sesión valida `password_hash` con `check_password_hash` y exige `administrador_universidad.activo = TRUE`.
-   - *Nota:* el administrador de ejemplo en `Datos_becas.sql` (`movilidad@unah.edu.hn`) tiene un hash ficticio de desarrollo, por lo que para pruebas locales conviene registrar una cuenta desde `/admin/registro`.
-2. **Transacciones y triggers diferidos:**
-   - Al crear o editar una oportunidad, las operaciones sobre `oportunidad` y `beca` o `intercambio` se ejecutan dentro de la misma transacción para cumplir con el trigger diferido `validar_detalle_oportunidad()`.
-3. **Aislamiento por institución:**
-   - Las becas publicadas quedan asociadas a la institución del administrador (`id_institucion_destino`).
-   - Los intercambios publicados toman la institución del administrador como universidad de origen (`id_universidad_origen`).
-4. **Multimedia y portada única:**
-   - Los archivos permitidos (`png`, `jpg`, `jpeg`, `webp`, `gif`, `pdf`) se guardan en `static/uploads/` y su ruta `/static/uploads/<archivo>` se registra en `multimedia_oportunidad`.
-   - Antes de marcar una nueva imagen como `es_portada = TRUE`, se desmarca la portada anterior dentro de la misma transacción para respetar el índice único `uq_multimedia_una_portada_por_oportunidad`.
-5. **Postulaciones y cupos:**
-   - Desde `/admin/` se puede actualizar el estado de una interacción (`Postulado`, `En revision`, `aceptado`, `rechazado`) sin modificar `cupos_disponibles` directamente, delegando la reserva y devolución de cupos a los triggers de PostgreSQL.
+El código se imprime una sola vez, vence en 7 días por defecto y se almacena como hash. Envíalo solo al contacto verificado por un canal institucional; la cuenta queda vinculada al correo invitado. Cada institución puede tener un único administrador activo.
+
+Para transferir una cuenta, desactiva al administrador anterior en PostgreSQL y emite una invitación nueva. Al registrarse el nuevo representante, PostgreSQL reasigna a su cuenta las oportunidades que quedaron a nombre del administrador inactivo o sin publicador de esa institución.
+
+Las cuentas heredadas por la migración conservan sus contraseñas y quedan asociadas a invitaciones ya consumidas. El seed de una instalación nueva ya no incluye un administrador ni una contraseña de demostración.
+
+## Oportunidades y postulaciones
+
+- El administrador autenticado crea, edita y elimina sus oportunidades; el acceso se comprueba por `id_admin_publicador` en cada ruta, incluida la gestión de multimedia.
+- Las becas usan la institución del administrador como destino; los intercambios la usan como institución de origen.
+- Las instituciones de Honduras solo pueden publicar intercambios, con destino fuera del país; las instituciones de otros países publican becas.
+- Al revisar postulaciones, las rutas actualizan el estado y PostgreSQL se encarga de validar requisitos y reservar/devolver cupos.
+- No se debe actualizar `cupos_disponibles` desde el código de postulaciones.
+
+## Solicitudes de nuevas instituciones
+
+- La opción **Represento institución** conduce al acceso de representantes universitarios. Desde ese acceso se abre el formulario público de solicitud; una solicitud no crea automáticamente ni una institución ni una cuenta.
+- Quien solicita aporta el sitio oficial, un contacto institucional y una carta de autorización PDF de hasta 10 MB. Turnstile limita el abuso automatizado.
+- El superadministrador, con una cuenta creada fuera de la web mediante `python crear_superadmin.py --correo <correo>` y una contraseña de al menos 12 caracteres, revisa la carta y debe registrar una fuente oficial independiente antes de aprobar.
+- Solo las rutas protegidas de `/superadmin/solicitudes` pueden listar, descargar o resolver solicitudes. Cada descarga y decisión queda auditada; ningún administrador universitario puede acceder a esos documentos.
+- Al aprobar, se crea la institución y un `Id_Acceso` de un solo uso, vinculado al correo verificado, con vigencia de 7 días. El código se muestra una sola vez al superadministrador para entrega manual; la carta privada se elimina al resolver la solicitud.
+- Cuando una institución reincorporada recibe una invitación para el mismo correo de su antiguo administrador, ese registro activa de nuevo la cuenta anterior y establece la contraseña nueva; no crea un usuario duplicado. Si se invita a un correo nuevo, se registra una cuenta nueva.
+
+## Solicitudes de cierre de instituciones
+
+- El administrador activo puede solicitar el cierre desde su panel, indicando el motivo. Solo se permite una solicitud pendiente por institución.
+- El superadministrador puede aprobar o rechazar la solicitud desde el panel de revisión.
+- Aprobar marca la institución como inactiva, desactiva sus administradores y revoca las invitaciones aún no usadas. La institución y sus oportunidades dejan de ofrecerse en los catálogos y listados públicos.
+- No se borran estudiantes, oportunidades, postulaciones ni registros de revisión. Las instituciones inactivas no admiten nuevos administradores ni nuevos registros de estudiantes.
+- Si una institución cerrada desea volver, puede presentar nuevamente su solicitud de incorporación; tras la verificación, el superadministrador puede reactivar el mismo registro y emitir una invitación nueva.
+- Para actualizar una base existente, aplica `Migracion_cierre_instituciones.sql`. Para una base vacía, `Script.sql` ya contiene el esquema actualizado.
+
+## Multimedia
+
+- Se permiten imágenes PNG, JPG/JPEG, WEBP, GIF y PDFs. Se revisan extensión y firma del contenido.
+- El límite por archivo es 10 MB y el total de archivos locales de imagen/PDF es 50 MB por oportunidad.
+- Cada oportunidad admite hasta 10 imágenes y 5 videos de YouTube. Los videos se guardan como enlaces canonicalizados; no se suben archivos de video ni se necesita YouTube Data API para reproducirlos.
+- PostgreSQL aplica las cuotas y bloquea sus incumplimientos incluso si se intenta insertar multimedia fuera de Flask.
+- La portada solo puede ser una imagen y una oportunidad puede tener como máximo una.
+
+## Configuración
+
+Además de las variables de conexión PostgreSQL, configura `SECRET_KEY`, `TURNSTILE_SITE_KEY` y `TURNSTILE_SECRET_KEY` en el entorno. Los registros de estudiantes y administradores y las solicitudes de instituciones fallan de forma cerrada cuando Turnstile no está configurado o rechaza el token. En producción, establece `APP_ENV=production` y no habilites `FLASK_DEBUG`.
+
+La recuperación de contraseña está disponible para estudiantes, administradores institucionales y superadministradores. Requiere `PUBLIC_BASE_URL`, `SMTP_HOST`, `SMTP_PORT` (587 por defecto), `SMTP_USER` y `SMTP_PASSWORD`; `SMTP_FROM` es opcional y, si falta, se usa `SMTP_USER`. Configura SMTP con STARTTLS y usa una URL HTTPS en producción. Los enlaces son de un solo uso y vencen en 30 minutos; las solicitudes requieren Turnstile.
+
+Para crear un esquema nuevo, ejecuta `Script.sql` y después `Datos_becas.sql`. Para una base existente, ejecuta las migraciones [Migracion_seguridad_multimedia.sql](./Migracion_seguridad_multimedia.sql), [Migracion_solicitudes_institucion.sql](./Migracion_solicitudes_institucion.sql), [Migracion_cierre_instituciones.sql](./Migracion_cierre_instituciones.sql) y [Migracion_recuperacion_contrasena.sql](./Migracion_recuperacion_contrasena.sql), siguiendo [README_CAMBIOS_BASE_DE_DATOS.md](./README_CAMBIOS_BASE_DE_DATOS.md). No ejecutes el script destructivo de reinicio en una base con datos que deban conservarse.

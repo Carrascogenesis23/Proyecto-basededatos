@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso de sistema{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-md-7 col-lg-5">
+        <section class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <h1 class="h3 mb-2">Acceso de sistema</h1>
+                <p class="text-secondary small mb-4">
+                    Área privada para revisar solicitudes de instituciones.
+                </p>
+                <form method="post" action="{{ url_for('superadmin.login') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="next" value="{{ next_url or '' }}">
+                    <div class="mb-3">
+                        <label class="form-label" for="correo">Correo del superadministrador</label>
+                        <input class="form-control" id="correo" name="correo" type="email"
+                               value="{{ correo or '' }}" autocomplete="username" required>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label" for="password">Contraseña</label>
+                        <input class="form-control" id="password" name="password" type="password"
+                               autocomplete="current-password" required>
+                    </div>
+                    <button class="btn btn-primary w-100" type="submit">Iniciar sesión</button>
+                </form>
+                <p class="text-center mt-3 mb-0">
+                    <a class="small" href="{{ url_for('password_reset.solicitar', tipo_cuenta='superadministrador') }}">
+                        ¿Olvidaste tu contraseña?
+                    </a>
+                </p>
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

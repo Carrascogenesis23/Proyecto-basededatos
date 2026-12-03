@@ -69,6 +69,7 @@ def listar_intercambios():
             FROM institucion
             JOIN pais ON pais.id_pais = institucion.id_pais
             WHERE pais.nombre = 'Honduras'
+              AND institucion.activa = TRUE
             ORDER BY institucion.nombre
             """
         )
@@ -111,6 +112,7 @@ def listar_universidades():
                 COUNT(DISTINCT CASE
                     WHEN tipo_oportunidad.nombre = 'Intercambio'
                      AND pais_destino.nombre <> 'Honduras'
+                     AND institucion_destino.activa = TRUE
                      AND intercambio.cupos_disponibles > 0
                     THEN intercambio.id_oportunidad
                 END) AS convenios_activos
@@ -130,6 +132,7 @@ def listar_universidades():
             LEFT JOIN pais AS pais_destino
               ON pais_destino.id_pais = institucion_destino.id_pais
             WHERE pais.nombre = 'Honduras'
+              AND institucion.activa = TRUE
             GROUP BY institucion.id_institucion, institucion.nombre,
                      institucion.logo_url, pais.nombre
             ORDER BY institucion.nombre

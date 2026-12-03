@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Solicitudes de instituciones{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h1 class="h3 mb-1">Solicitudes de instituciones</h1>
+        <p class="text-secondary mb-0">Revisa la documentación y confirma la autorización por un canal oficial independiente.</p>
+    </div>
+    <form method="post" action="{{ url_for('superadmin.logout') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn btn-outline-secondary" type="submit">Cerrar sesión</button>
+    </form>
+</div>
+
+{% if invitation_code %}
+    <div class="alert alert-success" role="status">
+        <h2 class="h5">Institución aprobada</h2>
+        <p class="mb-2">
+            Copia ahora este Id_Acceso y entrégalo únicamente al contacto institucional verificado.
+            Está vinculado a su correo, vence en 7 días y no se almacena en texto legible.
+        </p>
+        <code class="user-select-all d-block p-2 bg-white border rounded">{{ invitation_code }}</code>
+        <p class="small mt-2 mb-0">Este código se muestra una sola vez. Si se pierde, revoca la invitación y emite otra.</p>
+    </div>
+{% endif %}
+
+{% if solicitudes %}
+    <div class="d-grid gap-3">
+        {% for solicitud in solicitudes %}
+            <article class="card border-0 shadow-sm">
+                <div class="card-body p-4">
+                    <div class="d-flex flex-wrap justify-content-between gap-2">
+                        <div>
+                            <h2 class="h5 mb-1">{{ solicitud.nombre_institucion }} · {{ solicitud.pais }}</h2>
+                            <span class="badge
+                                {% if solicitud.estado == 'pendiente' %}text-bg-warning
+                                {% elif solicitud.estado == 'aprobada' %}text-bg-success
+                                {% else %}text-bg-secondary{% endif %}">
+                                {{ solicitud.estado|capitalize }}
+                            </span>
+                            <span class="badge {% if solicitud.activa %}text-bg-success{% else %}text-bg-dark{% endif %}">
+                                Institución {% if solicitud.activa %}activa{% else %}inactiva{% endif %}
+                            </span>
+                        </div>
+                        <span class="small text-secondary">Solicitud #{{ solicitud.id_solicitud }} · {{ solicitud.fecha_solicitud.strftime('%d/%m/%Y %H:%M') }}</span>
+                    </div>
+
+                    <dl class="row mt-3 mb-2">
+                        <dt class="col-sm-3">Sitio oficial</dt>
+                        <dd class="col-sm-9">{{ solicitud.sitio_web }}</dd>
+                        <dt class="col-sm-3">Contacto</dt>
+                        <dd class="col-sm-9">{{ solicitud.nombre_contacto }} — {{ solicitud.cargo_contacto }}</dd>
+                        <dt class="col-sm-3">Correo / teléfono</dt>
+                        <dd class="col-sm-9">{{ solicitud.correo_contacto }}{% if solicitud.telefono_contacto %} · {{ solicitud.telefono_contacto }}{% endif %}</dd>
+                        <dt class="col-sm-3">Motivo</dt>
+                        <dd class="col-sm-9">{{ solicitud.motivo }}</dd>
+                    </dl>
+
+                    {% if solicitud.estado == 'pendiente' %}
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            {% if solicitud.tiene_documento %}
+                                <a class="btn btn-sm btn-outline-primary"
+                                   href="{{ url_for('superadmin.descargar_documento', id_solicitud=solicitud.id_solicitud) }}">
+                                    Descargar carta privada
+                                </a>
+                            {% else %}
+                                <span class="small text-danger">No hay una carta disponible para revisar.</span>
+                            {% endif %}
+                        </div>
+                        <form method="post" action="{{ url_for('superadmin.decidir_solicitud', id_solicitud=solicitud.id_solicitud) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <div class="mb-3">
+                                <label class="form-label" for="fuente-{{ solicitud.id_solicitud }}">
+                                    Fuente independiente consultada para verificar la autorización
+                                </label>
+                                <input class="form-control" id="fuente-{{ solicitud.id_solicitud }}"
+                                       name="fuente_verificacion" maxlength="500"
+                                       placeholder="Ej. contacto publicado en el sitio oficial">
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label" for="notas-{{ solicitud.id_solicitud }}">Notas de revisión</label>
+                                <textarea class="form-control" id="notas-{{ solicitud.id_solicitud }}"
+                                          name="notas_revision" rows="2" maxlength="1000"></textarea>
+                            </div>
+                            <div class="d-flex flex-wrap gap-2">
+                                <button class="btn btn-success" name="decision" value="aprobada" type="submit">
+                                    Aprobar y crear institución
+                                </button>
+                                <button class="btn btn-outline-danger" name="decision" value="rechazada" type="submit">
+                                    Rechazar solicitud
+                                </button>
+                            </div>
+                            <p class="form-text mb-0 mt-2">
+                                Para aprobar es obligatorio haber descargado la carta y registrar cómo se confirmó la autorización.
+                            </p>
+                        </form>
+                    {% elif solicitud.id_institucion_creada %}
+                        <p class="small text-secondary mb-0">
+                            Institución creada con ID {{ solicitud.id_institucion_creada }}.
+                            {% if solicitud.notas_revision %}Notas: {{ solicitud.notas_revision }}{% endif %}
+                        </p>
+                    {% elif solicitud.notas_revision %}
+                        <p class="small text-secondary mb-0">Notas: {{ solicitud.notas_revision }}</p>
+                    {% endif %}
+                </div>
+            </article>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="alert alert-light border">Todavía no hay solicitudes de instituciones.</div>
+{% endif %}
+
+<section class="mt-5">
+    <h2 class="h4 mb-3">Solicitudes de cierre de instituciones</h2>
+    {% if solicitudes_cierre %}
+        <div class="d-grid gap-3">
+            {% for solicitud in solicitudes_cierre %}
+                <article class="card border-0 shadow-sm">
+                    <div class="card-body p-4">
+                        <div class="d-flex flex-wrap justify-content-between gap-2">
+                            <div>
+                                <h3 class="h5 mb-1">
+                                    {{ solicitud.nombre_institucion }} · {{ solicitud.pais }}
+                                </h3>
+                                <span class="badge
+                                    {% if solicitud.estado == 'pendiente' %}text-bg-warning
+                                    {% elif solicitud.estado == 'aprobada' %}text-bg-success
+                                    {% else %}text-bg-secondary{% endif %}">
+                                    {{ solicitud.estado|capitalize }}
+                                </span>
+                            </div>
+                            <span class="small text-secondary">
+                                Solicitud #{{ solicitud.id_solicitud_cierre }} ·
+                                {{ solicitud.fecha_solicitud.strftime('%d/%m/%Y %H:%M') }}
+                            </span>
+                        </div>
+
+                        <dl class="row mt-3 mb-2">
+                            <dt class="col-sm-3">Solicitante</dt>
+                            <dd class="col-sm-9">
+                                {{ solicitud.nombre1 }} {{ solicitud.apellido1 }} · {{ solicitud.correo }}
+                            </dd>
+                            <dt class="col-sm-3">Motivo</dt>
+                            <dd class="col-sm-9">{{ solicitud.motivo }}</dd>
+                        </dl>
+
+                        {% if solicitud.estado == 'pendiente' %}
+                            <div class="alert alert-warning">
+                                Aprobar desactivará la institución, sus administradores y las invitaciones
+                                sin usar. Las oportunidades dejarán de mostrarse y no se borrarán los
+                                registros históricos ni las postulaciones.
+                            </div>
+                            <form method="post"
+                                  action="{{ url_for('superadmin.decidir_cierre_institucion', id_solicitud=solicitud.id_solicitud_cierre) }}">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <div class="mb-3">
+                                    <label class="form-label"
+                                           for="notas-cierre-{{ solicitud.id_solicitud_cierre }}">
+                                        Notas de revisión
+                                    </label>
+                                    <textarea class="form-control"
+                                              id="notas-cierre-{{ solicitud.id_solicitud_cierre }}"
+                                              name="notas_revision" rows="2" maxlength="1000"></textarea>
+                                </div>
+                                <div class="d-flex flex-wrap gap-2">
+                                    <button class="btn btn-danger" name="decision" value="aprobada"
+                                            type="submit"
+                                            onclick="return confirm('¿Aprobar el cierre y desactivar esta institución?');">
+                                        Aprobar cierre
+                                    </button>
+                                    <button class="btn btn-outline-secondary" name="decision" value="rechazada"
+                                            type="submit">
+                                        Rechazar solicitud
+                                    </button>
+                                </div>
+                            </form>
+                        {% else %}
+                            <p class="small text-secondary mb-0">
+                                Revisada el {{ solicitud.fecha_revision.strftime('%d/%m/%Y %H:%M') }}.
+                                {% if solicitud.notas_revision %}Notas: {{ solicitud.notas_revision }}{% endif %}
+                            </p>
+                        {% endif %}
+                    </div>
+                </article>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="alert alert-light border">Todavía no hay solicitudes de cierre.</div>
+    {% endif %}
+</section>
+{% endblock %}

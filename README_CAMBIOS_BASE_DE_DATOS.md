@@ -29,11 +29,40 @@ Para intercambios, los estados `Postulado`, `En revision` y `aceptado` reservan 
 
 - Un índice único parcial permite como máximo una multimedia marcada como portada por oportunidad.
 - Se añadieron índices para acelerar búsquedas y relaciones frecuentes, como las consultas por tipo de oportunidad, institución, estudiante, oportunidad y multimedia.
+- `multimedia_oportunidad.tamano_bytes` registra el tamaño de archivos locales. PostgreSQL limita a 10 las imágenes, a 5 los videos y a 50 MB el total de imágenes y PDFs locales por oportunidad; cada archivo local tiene un máximo de 10 MB.
+- Los videos son enlaces externos canonicalizados a `youtube-nocookie.com`; la base exige ese patrón y tamaño local cero. No se almacenan archivos de video.
 - `vw_intercambios_disponibles` reúne los datos del convenio, sus instituciones de origen y destino, el país de destino, el nivel, la modalidad, los cupos y la imagen de portada. Solo incluye convenios desde Honduras hacia el exterior, vigentes y con cupos disponibles.
 
 ### Reinicio del esquema
 
 El script ahora también elimina `usuario` durante el reinicio, junto con las demás tablas dependientes. Esto permite volver a crear el esquema desde cero, pero **no convierte el script en una migración segura**: elimina las tablas y sus datos.
+
+## Acceso administrativo y autenticación
+
+- `invitacion_administrador` guarda el hash del código `Id_Acceso`, institución, correo autorizado, vencimiento y si se usó o revocó. El código de texto no se guarda en PostgreSQL.
+- Cada institución puede tener solo un administrador activo. El alta requiere una invitación vigente vinculada al correo y la institución; PostgreSQL la consume al crear la cuenta.
+- El código se emite desde la consola autorizada con `python manage_invitaciones.py --institucion <id> --correo <correo>`. Se imprime una sola vez, vence en 7 días por defecto y debe enviarse al contacto institucional verificado.
+- Para transferir la cuenta, el responsable desactiva al administrador anterior y emite una invitación nueva. Al registrarse el nuevo administrador, hereda las oportunidades anteriores de esa institución.
+- Los registros de estudiante y administrador requieren verificación de Cloudflare Turnstile. Formularios que cambian datos requieren CSRF; contraseñas nuevas deben tener entre 8 y 128 caracteres.
+- El seed ya no crea una cuenta administrativa compartida o con contraseña conocida.
+- `token_recuperacion_contrasena` guarda únicamente el hash de tokens temporales, vinculados a un estudiante, administrador institucional o superadministrador. Los tokens vencen en 30 minutos y se invalidan al usarse o al solicitar uno nuevo. La migración añade `estudiante.password_hash` nullable para conservar filas antiguas; esos estudiantes deben usar la recuperación para establecer su primera contraseña.
+
+## Solicitudes de nuevas instituciones
+
+- `superadministrador` mantiene cuentas privadas, creadas solo desde la consola mediante `python crear_superadmin.py --correo <correo>` con contraseña de 12 a 128 caracteres; no hay registro web para este rol.
+- `solicitud_institucion` conserva los datos de contacto, sitio oficial, país, motivo, estado y resolución. Solo una solicitud pendiente por nombre de institución y país puede existir a la vez.
+- `auditoria_solicitud_institucion` registra descargas de cartas y decisiones por superadministrador. Los documentos se guardan bajo `instance/private/`, fuera de los archivos públicos, y se eliminan al resolver la solicitud.
+- Aprobar requiere descargar la carta y registrar una fuente oficial independiente de verificación. La operación crea la institución y un `Id_Acceso` de un solo uso, vinculado al correo del contacto; el código se muestra una sola vez en el panel para entrega manual.
+- El formulario público verifica Turnstile, acepta únicamente PDF con firma válida y limita cada carta a 10 MB. En la navegación aparece como **Represento institución**; el acceso al panel superadministrador está en pequeño al pie de la pantalla de acceso institucional.
+
+## Cierre de instituciones
+
+- `institucion.activa` permite desactivar una institución sin borrar sus registros históricos.
+- `solicitud_cierre_institucion` conserva el motivo, estado, solicitante, superadministrador revisor, fechas y notas. Solo se permite una solicitud pendiente por institución.
+- Aprobar un cierre marca la institución como inactiva, desactiva las cuentas administrativas activas y revoca las invitaciones pendientes. Las vistas públicas y los catálogos de registro ignoran instituciones inactivas.
+- Los perfiles de estudiantes, oportunidades, interacciones y postulaciones existentes se conservan; no se borran en cascada.
+- Una institución cerrada puede reincorporarse mediante una nueva solicitud pública verificada; la aprobación reactiva el mismo registro y emite una invitación nueva.
+- Para actualizar una base existente, aplica primero `Migracion_cierre_instituciones.sql` y después `Migracion_recuperacion_contrasena.sql`. Para una base vacía, `Script.sql` ya contiene el esquema actualizado.
 
 ## Cambios en los datos de catálogo (`Datos_becas.sql`)
 
@@ -55,6 +84,6 @@ Los nombres de estado se guardan tal como aparecen en el catálogo, por lo que l
 
 ## Cómo aplicar los cambios
 
-Para una instalación nueva, creen una base vacía y ejecuten `Script.sql`, seguido de `Datos_becas.sql`. **No ejecuten `Script.sql` en una base compartida o con datos que deban conservarse.** Este repositorio no incluye una migración incremental para aplicar los nuevos triggers a una base existente.
+Para una instalación nueva, creen una base vacía y ejecuten `Script.sql`, seguido de `Datos_becas.sql`. **No ejecuten `Script.sql` en una base compartida o con datos que deban conservarse.**
 
-Las pruebas realizadas sobre el esquema se ejecutaron dentro de una transacción revertida; por ello, no se debe asumir que los triggers nuevos ya están instalados en una base local o compartida.
+Para actualizar una base existente, primero revisen si hay más de un administrador activo por institución y desactiven los duplicados que correspondan. Luego ejecuten `Migracion_seguridad_multimedia.sql` y `python actualizar_tamanos_multimedia.py` para contar archivos existentes en `static/uploads/`. La migración preserva los administradores actuales como cuentas heredadas, mediante invitaciones ya consumidas, y crea `vw_intercambios_disponibles` para la ruta pública de intercambios. Después ejecuten `Migracion_solicitudes_institucion.sql`, `Migracion_cierre_instituciones.sql` y `Migracion_recuperacion_contrasena.sql`, en ese orden, y creen al menos una cuenta de superadministrador con `python crear_superadmin.py --correo <correo>`.

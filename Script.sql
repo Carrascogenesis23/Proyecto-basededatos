@@ -1,8 +1,17 @@
 DROP VIEW IF EXISTS vw_intercambios_disponibles CASCADE;
 DROP VIEW IF EXISTS vw_becas_disponibles CASCADE;
 
+DROP TABLE IF EXISTS auditoria_solicitud_institucion CASCADE;
+DROP TABLE IF EXISTS solicitud_institucion CASCADE;
+DROP TABLE IF EXISTS solicitud_cierre_institucion CASCADE;
+DROP TABLE IF EXISTS token_recuperacion_contrasena CASCADE;
+DROP TABLE IF EXISTS superadministrador CASCADE;
+
 DROP FUNCTION IF EXISTS registrar_estudiante(
     VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, INT, INT, INT, NUMERIC
+);
+DROP FUNCTION IF EXISTS registrar_admin_universidad(
+    VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, INT, VARCHAR
 );
 
 DROP TABLE IF EXISTS multimedia_oportunidad CASCADE;
@@ -11,6 +20,7 @@ DROP TABLE IF EXISTS intercambio CASCADE;
 DROP TABLE IF EXISTS beca CASCADE;
 DROP TABLE IF EXISTS oportunidad CASCADE;
 DROP TABLE IF EXISTS administrador_universidad CASCADE;
+DROP TABLE IF EXISTS invitacion_administrador CASCADE;
 DROP TABLE IF EXISTS estudiante CASCADE;
 DROP TABLE IF EXISTS usuario CASCADE;
 DROP TABLE IF EXISTS tipo_oportunidad CASCADE;
@@ -34,8 +44,93 @@ CREATE TABLE institucion (
     nombre         VARCHAR(200) NOT NULL,
     id_pais        INT NOT NULL REFERENCES pais(id_pais),
     logo_url       VARCHAR(255),
+    activa         BOOLEAN NOT NULL DEFAULT TRUE,
     UNIQUE (nombre, id_pais)
 );
+
+CREATE TABLE invitacion_administrador (
+    id_invitacion INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_institucion INT NOT NULL REFERENCES institucion(id_institucion),
+    correo         VARCHAR(120) NOT NULL,
+    token_hash     CHAR(64) NOT NULL UNIQUE,
+    creada_en      TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en      TIMESTAMP NOT NULL,
+    usada_en       TIMESTAMP,
+    revocada_en    TIMESTAMP,
+    UNIQUE (id_invitacion, id_institucion),
+    CHECK (expira_en > creada_en),
+    CHECK (usada_en IS NULL OR revocada_en IS NULL)
+);
+
+CREATE UNIQUE INDEX uq_invitacion_pendiente_por_institucion
+    ON invitacion_administrador(id_institucion)
+    WHERE usada_en IS NULL AND revocada_en IS NULL;
+
+CREATE TABLE superadministrador (
+    id_superadmin   INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    correo          VARCHAR(120) NOT NULL,
+    password_hash   VARCHAR(255) NOT NULL,
+    activo          BOOLEAN NOT NULL DEFAULT TRUE,
+    fecha_registro  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE UNIQUE INDEX uq_superadministrador_correo_ci
+    ON superadministrador (LOWER(correo));
+
+CREATE TABLE solicitud_institucion (
+    id_solicitud          INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre_institucion    VARCHAR(200) NOT NULL,
+    id_pais               INT NOT NULL REFERENCES pais(id_pais),
+    sitio_web             VARCHAR(255) NOT NULL,
+    nombre_contacto       VARCHAR(100) NOT NULL,
+    cargo_contacto        VARCHAR(100) NOT NULL,
+    correo_contacto       VARCHAR(120) NOT NULL,
+    telefono_contacto     VARCHAR(40),
+    motivo                VARCHAR(1000) NOT NULL,
+    archivo_autorizacion  VARCHAR(100),
+    estado                VARCHAR(12) NOT NULL DEFAULT 'pendiente'
+                          CHECK (estado IN ('pendiente', 'aprobada', 'rechazada')),
+    fecha_solicitud       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_superadmin_revisor INT REFERENCES superadministrador(id_superadmin),
+    fecha_revision        TIMESTAMP,
+    id_institucion_creada INT REFERENCES institucion(id_institucion),
+    notas_revision        VARCHAR(1000),
+    CHECK (
+        (estado = 'pendiente'
+            AND archivo_autorizacion IS NOT NULL
+            AND id_superadmin_revisor IS NULL
+            AND fecha_revision IS NULL
+            AND id_institucion_creada IS NULL)
+        OR
+        (estado = 'aprobada'
+            AND archivo_autorizacion IS NULL
+            AND id_superadmin_revisor IS NOT NULL
+            AND fecha_revision IS NOT NULL
+            AND id_institucion_creada IS NOT NULL)
+        OR
+        (estado = 'rechazada'
+            AND archivo_autorizacion IS NULL
+            AND id_superadmin_revisor IS NOT NULL
+            AND fecha_revision IS NOT NULL
+            AND id_institucion_creada IS NULL)
+    )
+);
+CREATE UNIQUE INDEX uq_solicitud_institucion_pendiente
+    ON solicitud_institucion (LOWER(nombre_institucion), id_pais)
+    WHERE estado = 'pendiente';
+CREATE INDEX idx_solicitud_institucion_estado_fecha
+    ON solicitud_institucion (estado, fecha_solicitud DESC);
+
+CREATE TABLE auditoria_solicitud_institucion (
+    id_auditoria   INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_solicitud   INT NOT NULL REFERENCES solicitud_institucion(id_solicitud),
+    id_superadmin  INT NOT NULL REFERENCES superadministrador(id_superadmin),
+    evento         VARCHAR(30) NOT NULL
+                   CHECK (evento IN ('documento_descargado', 'aprobada', 'rechazada')),
+    detalle        VARCHAR(1000),
+    fecha_evento   TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX idx_auditoria_solicitud_fecha
+    ON auditoria_solicitud_institucion (id_solicitud, fecha_evento DESC);
 
 CREATE TABLE nivel_academico (
     id_nivel INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -72,13 +167,14 @@ CREATE TABLE tipo_multimedia (
     nombre             VARCHAR(30) NOT NULL UNIQUE
 );
 CREATE TABLE usuario(
-id_usuario    INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-nombre1               VARCHAR(30) NOT NULL,
+    id_usuario    INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    nombre1       VARCHAR(30) NOT NULL,
     nombre2               VARCHAR(30) NULL,
     apellido1             VARCHAR(30) NOT NULL,
     apellido2             VARCHAR(30) NULL,
     correo                VARCHAR(120) NOT NULL UNIQUE,
-    id_universidad_de_origen INT NOT NULL REFERENCES institucion(id_institucion)
+    id_universidad_de_origen INT NOT NULL REFERENCES institucion(id_institucion),
+    UNIQUE (id_usuario, id_universidad_de_origen)
 );
 CREATE TABLE estudiante (
     id_estudiante         INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -91,12 +187,93 @@ CREATE TABLE estudiante (
 
 
 CREATE TABLE administrador_universidad (
-    id_admin       INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    password_hash  VARCHAR(255) NOT null,
-    activo         BOOLEAN NOT NULL DEFAULT TRUE,
-    fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    id_usuario       INT NOT NULL UNIQUE REFERENCES usuario(id_usuario)
+    id_admin        INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    password_hash   VARCHAR(255) NOT NULL,
+    activo          BOOLEAN NOT NULL DEFAULT TRUE,
+    fecha_registro  TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_usuario      INT NOT NULL UNIQUE,
+    id_institucion  INT NOT NULL,
+    id_invitacion   INT NOT NULL UNIQUE,
+    FOREIGN KEY (id_usuario, id_institucion)
+        REFERENCES usuario(id_usuario, id_universidad_de_origen),
+    FOREIGN KEY (id_invitacion, id_institucion)
+        REFERENCES invitacion_administrador(id_invitacion, id_institucion),
+    UNIQUE (id_admin, id_institucion)
 );
+
+CREATE TABLE token_recuperacion_contrasena (
+    id_recuperacion BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    token_hash      CHAR(64) NOT NULL UNIQUE
+                    CHECK (token_hash ~ '^[0-9a-f]{64}$'),
+    tipo_cuenta     VARCHAR(24) NOT NULL
+                    CHECK (tipo_cuenta IN ('estudiante', 'administrador', 'superadministrador')),
+    id_estudiante   INT REFERENCES estudiante(id_estudiante) ON DELETE CASCADE,
+    id_admin        INT REFERENCES administrador_universidad(id_admin) ON DELETE CASCADE,
+    id_superadmin   INT REFERENCES superadministrador(id_superadmin) ON DELETE CASCADE,
+    creada_en       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expira_en       TIMESTAMP NOT NULL,
+    usada_en        TIMESTAMP,
+    CHECK (expira_en > creada_en),
+    CHECK (
+        (tipo_cuenta = 'estudiante'
+            AND id_estudiante IS NOT NULL
+            AND id_admin IS NULL
+            AND id_superadmin IS NULL)
+        OR
+        (tipo_cuenta = 'administrador'
+            AND id_estudiante IS NULL
+            AND id_admin IS NOT NULL
+            AND id_superadmin IS NULL)
+        OR
+        (tipo_cuenta = 'superadministrador'
+            AND id_estudiante IS NULL
+            AND id_admin IS NULL
+            AND id_superadmin IS NOT NULL)
+    )
+);
+CREATE UNIQUE INDEX uq_token_recuperacion_estudiante_pendiente
+    ON token_recuperacion_contrasena(id_estudiante)
+    WHERE usada_en IS NULL;
+CREATE UNIQUE INDEX uq_token_recuperacion_admin_pendiente
+    ON token_recuperacion_contrasena(id_admin)
+    WHERE usada_en IS NULL;
+CREATE UNIQUE INDEX uq_token_recuperacion_superadmin_pendiente
+    ON token_recuperacion_contrasena(id_superadmin)
+    WHERE usada_en IS NULL;
+
+CREATE TABLE solicitud_cierre_institucion (
+    id_solicitud_cierre INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    id_institucion       INT NOT NULL,
+    id_admin_solicitante INT NOT NULL,
+    motivo              VARCHAR(1000) NOT NULL,
+    estado              VARCHAR(12) NOT NULL DEFAULT 'pendiente'
+                        CHECK (estado IN ('pendiente', 'aprobada', 'rechazada')),
+    fecha_solicitud     TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    id_superadmin_revisor INT REFERENCES superadministrador(id_superadmin),
+    fecha_revision      TIMESTAMP,
+    notas_revision      VARCHAR(1000),
+    CHECK (length(trim(motivo)) > 0),
+    CHECK (
+        (estado = 'pendiente'
+            AND id_superadmin_revisor IS NULL
+            AND fecha_revision IS NULL)
+        OR
+        (estado IN ('aprobada', 'rechazada')
+            AND id_superadmin_revisor IS NOT NULL
+            AND fecha_revision IS NOT NULL)
+    ),
+    FOREIGN KEY (id_admin_solicitante, id_institucion)
+        REFERENCES administrador_universidad(id_admin, id_institucion)
+);
+CREATE UNIQUE INDEX uq_solicitud_cierre_institucion_pendiente
+    ON solicitud_cierre_institucion(id_institucion)
+    WHERE estado = 'pendiente';
+CREATE INDEX idx_solicitud_cierre_estado_fecha
+    ON solicitud_cierre_institucion(estado, fecha_solicitud DESC);
+
+CREATE UNIQUE INDEX uq_admin_activo_por_institucion
+    ON administrador_universidad(id_institucion)
+    WHERE activo = TRUE;
 CREATE TABLE oportunidad (
     id_oportunidad         INT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     id_tipo_oportunidad    INT NOT NULL REFERENCES tipo_oportunidad(id_tipo_oportunidad),
@@ -139,7 +316,9 @@ CREATE TABLE multimedia_oportunidad (
     url_archivo        VARCHAR(255) NOT NULL,
     titulo_descriptivo VARCHAR(100),
     es_portada         BOOLEAN NOT NULL DEFAULT FALSE,
-    fecha_subida       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+    fecha_subida       TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    tamano_bytes       BIGINT NOT NULL DEFAULT 0
+                       CHECK (tamano_bytes BETWEEN 0 AND 10000000)
 );
 
 
@@ -160,6 +339,15 @@ RETURNS INT AS $$
 DECLARE
     v_id_usuario INT;
 BEGIN
+    PERFORM 1
+    FROM institucion
+    WHERE id_institucion = p_id_universidad
+      AND activa = TRUE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No se puede registrar un estudiante en una institución inactiva.'
+            USING ERRCODE = '23514';
+    END IF;
+
     INSERT INTO usuario (nombre1, nombre2, apellido1, apellido2, correo, id_universidad_de_origen)
     VALUES (p_nombre1, p_nombre2, p_apellido1, p_apellido2, p_correo, p_id_universidad)
     RETURNING id_usuario INTO v_id_usuario;
@@ -171,29 +359,205 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql;
 
-CREATE OR REPLACE FUNCTION registrar_admin_universidad(
-    p_nombre1 VARCHAR,
-    p_nombre2 VARCHAR,
-    p_apellido1 VARCHAR,
-    p_apellido2 VARCHAR,
-    p_correo VARCHAR,
-    p_id_universidad INT,
-    p_password_hash VARCHAR
-)
-RETURNS INT AS $$
+CREATE OR REPLACE FUNCTION consumir_invitacion_administrador()
+RETURNS TRIGGER AS $$
 DECLARE
-    v_id_usuario INT;
+    v_id_invitacion INT;
 BEGIN
-    INSERT INTO usuario (nombre1, nombre2, apellido1, apellido2, correo, id_universidad_de_origen)
-    VALUES (p_nombre1, p_nombre2, p_apellido1, p_apellido2, p_correo, p_id_universidad)
-    RETURNING id_usuario INTO v_id_usuario;
+    SELECT ia.id_invitacion
+    INTO v_id_invitacion
+    FROM invitacion_administrador AS ia
+    JOIN usuario AS u
+      ON u.id_usuario = NEW.id_usuario
+    JOIN institucion AS i
+      ON i.id_institucion = ia.id_institucion
+     AND i.activa = TRUE
+    WHERE ia.id_invitacion = NEW.id_invitacion
+      AND ia.id_institucion = NEW.id_institucion
+      AND lower(ia.correo) = lower(u.correo)
+      AND ia.usada_en IS NULL
+      AND ia.revocada_en IS NULL
+      AND ia.expira_en > CURRENT_TIMESTAMP
+    FOR UPDATE OF ia;
 
-    INSERT INTO administrador_universidad (password_hash, id_usuario)
-    VALUES (p_password_hash, v_id_usuario);
+    IF NOT FOUND THEN
+        RAISE EXCEPTION
+            'La invitación administrativa es inválida, vencida, usada o no corresponde a esta cuenta.'
+            USING ERRCODE = '23514';
+    END IF;
 
-    RETURN v_id_usuario;
+    UPDATE invitacion_administrador
+    SET usada_en = CURRENT_TIMESTAMP
+    WHERE id_invitacion = v_id_invitacion;
+
+    RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_consumir_invitacion_administrador
+BEFORE INSERT ON administrador_universidad
+FOR EACH ROW EXECUTE FUNCTION consumir_invitacion_administrador();
+
+CREATE OR REPLACE FUNCTION reasignar_oportunidades_al_transferir_admin()
+RETURNS TRIGGER AS $$
+BEGIN
+    UPDATE oportunidad AS o
+    SET id_admin_publicador = NEW.id_admin
+    WHERE (
+          (
+              o.id_admin_publicador IS NULL
+              AND (
+              EXISTS (
+                  SELECT 1
+                  FROM tipo_oportunidad AS tipo
+                  WHERE tipo.id_tipo_oportunidad = o.id_tipo_oportunidad
+                    AND tipo.nombre = 'Beca'
+              )
+              AND o.id_institucion_destino = NEW.id_institucion
+          )
+          OR EXISTS (
+              SELECT 1
+              FROM intercambio AS inc
+              WHERE inc.id_oportunidad = o.id_oportunidad
+                AND inc.id_universidad_origen = NEW.id_institucion
+              )
+          )
+          OR (
+              o.id_admin_publicador IS NOT NULL
+              AND EXISTS (
+              SELECT 1
+              FROM administrador_universidad AS anterior
+              WHERE anterior.id_institucion = NEW.id_institucion
+                AND anterior.activo = FALSE
+                AND anterior.id_admin <> NEW.id_admin
+                AND anterior.id_admin = o.id_admin_publicador
+              )
+          )
+      );
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_reasignar_oportunidades_al_transferir_admin
+AFTER INSERT ON administrador_universidad
+FOR EACH ROW EXECUTE FUNCTION reasignar_oportunidades_al_transferir_admin();
+
+CREATE OR REPLACE FUNCTION validar_cuotas_multimedia()
+RETURNS TRIGGER AS $$
+DECLARE
+    v_id_excluido INT;
+    v_id_bloqueo INT;
+    v_tipo VARCHAR(30);
+    v_cantidad INT;
+    v_total_bytes BIGINT;
+BEGIN
+    v_id_excluido := NULL;
+    IF TG_OP = 'UPDATE' THEN
+        v_id_excluido := OLD.id_multimedia;
+    END IF;
+
+    IF TG_OP = 'UPDATE' AND OLD.id_oportunidad <> NEW.id_oportunidad THEN
+        FOR v_id_bloqueo IN
+            SELECT o.id_oportunidad
+            FROM oportunidad AS o
+            WHERE o.id_oportunidad IN (OLD.id_oportunidad, NEW.id_oportunidad)
+            ORDER BY o.id_oportunidad
+            FOR UPDATE
+        LOOP
+            NULL;
+        END LOOP;
+    ELSE
+        PERFORM 1
+        FROM oportunidad
+        WHERE id_oportunidad = NEW.id_oportunidad
+        FOR UPDATE;
+    END IF;
+
+    SELECT nombre
+    INTO v_tipo
+    FROM tipo_multimedia
+    WHERE id_tipo_multimedia = NEW.id_tipo_multimedia;
+
+    IF v_tipo IS NULL OR v_tipo NOT IN ('Imagen', 'Video', 'PDF') THEN
+        RAISE EXCEPTION 'Tipo multimedia no soportado por las cuotas.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF NEW.es_portada AND v_tipo <> 'Imagen' THEN
+        RAISE EXCEPTION 'Solo una imagen puede ser portada.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF v_tipo = 'Video' THEN
+        IF NEW.tamano_bytes <> 0
+           OR NEW.es_portada
+           OR NEW.url_archivo !~ '^https://www\.youtube-nocookie\.com/embed/[A-Za-z0-9_-]{11}$' THEN
+            RAISE EXCEPTION 'El video debe ser un enlace de YouTube válido, externo y sin portada.'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF NEW.tamano_bytes < 0 OR NEW.tamano_bytes > 10000000
+       OR (
+           NEW.url_archivo LIKE '/static/uploads/%'
+           AND NEW.tamano_bytes = 0
+       ) THEN
+        RAISE EXCEPTION 'Cada archivo local de imagen o PDF debe medir entre 1 byte y 10 MB.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF v_tipo = 'Imagen' THEN
+        SELECT COUNT(*)
+        INTO v_cantidad
+        FROM multimedia_oportunidad AS m
+        JOIN tipo_multimedia AS t
+          ON t.id_tipo_multimedia = m.id_tipo_multimedia
+        WHERE m.id_oportunidad = NEW.id_oportunidad
+          AND t.nombre = 'Imagen'
+          AND (v_id_excluido IS NULL OR m.id_multimedia <> v_id_excluido);
+
+        IF v_cantidad >= 10 THEN
+            RAISE EXCEPTION 'Cada oportunidad admite como máximo 10 imágenes.'
+                USING ERRCODE = '23514';
+        END IF;
+    ELSIF v_tipo = 'Video' THEN
+        SELECT COUNT(*)
+        INTO v_cantidad
+        FROM multimedia_oportunidad AS m
+        JOIN tipo_multimedia AS t
+          ON t.id_tipo_multimedia = m.id_tipo_multimedia
+        WHERE m.id_oportunidad = NEW.id_oportunidad
+          AND t.nombre = 'Video'
+          AND (v_id_excluido IS NULL OR m.id_multimedia <> v_id_excluido);
+
+        IF v_cantidad >= 5 THEN
+            RAISE EXCEPTION 'Cada oportunidad admite como máximo 5 videos de YouTube.'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    IF v_tipo IN ('Imagen', 'PDF') THEN
+        SELECT COALESCE(SUM(m.tamano_bytes), 0)
+        INTO v_total_bytes
+        FROM multimedia_oportunidad AS m
+        JOIN tipo_multimedia AS t
+          ON t.id_tipo_multimedia = m.id_tipo_multimedia
+        WHERE m.id_oportunidad = NEW.id_oportunidad
+          AND t.nombre IN ('Imagen', 'PDF')
+          AND (v_id_excluido IS NULL OR m.id_multimedia <> v_id_excluido);
+
+        IF v_total_bytes + NEW.tamano_bytes > 50000000 THEN
+            RAISE EXCEPTION 'El total de imágenes y PDF no puede superar 50 MB por oportunidad.'
+                USING ERRCODE = '23514';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE TRIGGER trg_validar_cuotas_multimedia
+BEFORE INSERT OR UPDATE ON multimedia_oportunidad
+FOR EACH ROW EXECUTE FUNCTION validar_cuotas_multimedia();
 
 CREATE INDEX idx_estudiante_carrera ON estudiante(id_carrera);
 CREATE INDEX idx_oportunidad_tipo ON oportunidad(id_tipo_oportunidad);
@@ -219,7 +583,11 @@ DECLARE
     v_tiene_beca BOOLEAN;
     v_tiene_intercambio BOOLEAN;
 BEGIN
-    IF TG_OP = 'INSERT' THEN
+    IF TG_OP = 'INSERT'
+       OR (
+           TG_OP = 'UPDATE'
+           AND NEW.id_estado IS DISTINCT FROM OLD.id_estado
+       ) THEN
         v_ids := ARRAY[NEW.id_oportunidad];
     ELSIF TG_OP = 'DELETE' THEN
         v_ids := ARRAY[OLD.id_oportunidad];
@@ -298,7 +666,25 @@ DECLARE
     v_tipo_oportunidad VARCHAR(30);
     v_indice_minimo NUMERIC(5,2);
     v_universidad_origen INT;
+    v_instituciones_activas BOOLEAN;
 BEGIN
+    SELECT destino.activa
+           AND (intercambio.id_oportunidad IS NULL OR origen.activa)
+    INTO v_instituciones_activas
+    FROM oportunidad AS o
+    JOIN institucion AS destino
+      ON destino.id_institucion = o.id_institucion_destino
+    LEFT JOIN intercambio
+      ON intercambio.id_oportunidad = o.id_oportunidad
+    LEFT JOIN institucion AS origen
+      ON origen.id_institucion = intercambio.id_universidad_origen
+    WHERE o.id_oportunidad = NEW.id_oportunidad;
+
+    IF NOT FOUND OR NOT COALESCE(v_instituciones_activas, FALSE) THEN
+        RAISE EXCEPTION 'La oportunidad pertenece a una institución inactiva.'
+            USING ERRCODE = '23514';
+    END IF;
+
     IF NOT estado_reserva_cupo(NEW.id_estado) THEN
         RETURN NEW;
     END IF;
@@ -501,6 +887,7 @@ JOIN nivel_academico AS n
 LEFT JOIN carrera AS c
   ON c.id_carrera = o.id_carrera
 WHERE to_tipo.nombre = 'Beca'
+  AND i.activa = TRUE
   AND (o.fecha_limite IS NULL OR o.fecha_limite >= CURRENT_DATE);
 
 CREATE OR REPLACE VIEW vw_intercambios_disponibles AS
@@ -554,6 +941,8 @@ LEFT JOIN carrera
 WHERE tipo_oportunidad.nombre = 'Intercambio'
   AND pais_origen.nombre = 'Honduras'
   AND pais.nombre <> 'Honduras'
+  AND origen.activa = TRUE
+  AND destino.activa = TRUE
   AND (o.fecha_limite IS NULL OR o.fecha_limite >= CURRENT_DATE)
   AND intercambio.cupos_disponibles > 0;
 

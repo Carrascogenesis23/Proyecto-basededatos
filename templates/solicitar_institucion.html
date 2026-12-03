@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Solicitar registro de institución{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-lg-8">
+        <section class="card border-0 shadow-sm">
+            <div class="card-body p-4 p-md-5">
+                <h1 class="h3 mb-2">Solicitar registro de institución</h1>
+                <p class="text-secondary mb-4">
+                    La solicitud será revisada por el equipo del portal. Enviar el formulario no crea una institución ni una cuenta administrativa.
+                </p>
+
+                <form method="post" enctype="multipart/form-data"
+                      action="{{ url_for('superadmin.solicitar_institucion') }}" class="row g-3">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="col-12 col-md-8">
+                        <label class="form-label" for="nombre_institucion">Nombre oficial de la institución *</label>
+                        <input class="form-control {% if errores_por_campo.get('nombre_institucion') %}is-invalid{% endif %}"
+                               id="nombre_institucion" name="nombre_institucion"
+                               maxlength="200" value="{{ form_data.get('nombre_institucion', '') }}" required>
+                        {% for error in errores_por_campo.get('nombre_institucion', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <label class="form-label" for="id_pais">País *</label>
+                        <select class="form-select {% if errores_por_campo.get('id_pais') %}is-invalid{% endif %}"
+                                id="id_pais" name="id_pais" required>
+                            <option value="">Selecciona un país...</option>
+                            {% for pais in paises %}
+                                <option value="{{ pais.id_pais }}"
+                                    {% if form_data.get('id_pais') == pais.id_pais|string %}selected{% endif %}>
+                                    {{ pais.nombre }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                        {% for error in errores_por_campo.get('id_pais', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="sitio_web">Sitio web oficial (HTTPS) *</label>
+                        <input class="form-control {% if errores_por_campo.get('sitio_web') %}is-invalid{% endif %}"
+                               id="sitio_web" name="sitio_web" type="url"
+                               maxlength="255" placeholder="https://www.universidad.edu"
+                               value="{{ form_data.get('sitio_web', '') }}" required>
+                        <div class="form-text">Debe comenzar con https:// e incluir el dominio oficial de la institución.</div>
+                        {% for error in errores_por_campo.get('sitio_web', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="nombre_contacto">Nombre del representante *</label>
+                        <input class="form-control {% if errores_por_campo.get('nombre_contacto') %}is-invalid{% endif %}"
+                               id="nombre_contacto" name="nombre_contacto"
+                               maxlength="100" value="{{ form_data.get('nombre_contacto', '') }}" required>
+                        {% for error in errores_por_campo.get('nombre_contacto', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="cargo_contacto">Cargo institucional *</label>
+                        <input class="form-control {% if errores_por_campo.get('cargo_contacto') %}is-invalid{% endif %}"
+                               id="cargo_contacto" name="cargo_contacto"
+                               maxlength="100" value="{{ form_data.get('cargo_contacto', '') }}" required>
+                        {% for error in errores_por_campo.get('cargo_contacto', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="correo_contacto">Correo de contacto institucional *</label>
+                        <input class="form-control {% if errores_por_campo.get('correo_contacto') %}is-invalid{% endif %}"
+                               id="correo_contacto" name="correo_contacto" type="email"
+                               maxlength="120" value="{{ form_data.get('correo_contacto', '') }}" required>
+                        {% for error in errores_por_campo.get('correo_contacto', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <label class="form-label" for="telefono_contacto">Teléfono institucional</label>
+                        <input class="form-control {% if errores_por_campo.get('telefono_contacto') %}is-invalid{% endif %}"
+                               id="telefono_contacto" name="telefono_contacto" type="tel"
+                               maxlength="40" value="{{ form_data.get('telefono_contacto', '') }}">
+                        {% for error in errores_por_campo.get('telefono_contacto', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="motivo">Motivo de la solicitud *</label>
+                        <textarea class="form-control {% if errores_por_campo.get('motivo') %}is-invalid{% endif %}"
+                                  id="motivo" name="motivo" rows="4" maxlength="1000"
+                                  required>{{ form_data.get('motivo', '') }}</textarea>
+                        {% for error in errores_por_campo.get('motivo', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label" for="documento_autorizacion">Carta de autorización en PDF *</label>
+                        <input class="form-control {% if errores_por_campo.get('documento_autorizacion') %}is-invalid{% endif %}"
+                               id="documento_autorizacion" name="documento_autorizacion"
+                               type="file" accept=".pdf,application/pdf" required>
+                        <div class="form-text">
+                            Máximo 10 MB. El documento será privado y solo podrá consultarlo el equipo superadministrador; se elimina al resolver la solicitud.
+                        </div>
+                        {% for error in errores_por_campo.get('documento_autorizacion', []) %}
+                            <div class="invalid-feedback d-block">{{ error }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-12">
+                        {% if turnstile_site_key %}
+                            <div class="cf-turnstile" data-sitekey="{{ turnstile_site_key }}"
+                                 data-action="institution_request"></div>
+                        {% else %}
+                            <p class="text-danger small mb-0">
+                                El servicio CAPTCHA no está configurado; no se pueden enviar solicitudes.
+                            </p>
+                        {% endif %}
+                    </div>
+                    <div class="col-12 d-flex flex-wrap gap-2 pt-2">
+                        <button class="btn btn-primary" type="submit">Enviar solicitud para revisión</button>
+                        <a class="btn btn-outline-secondary" href="{{ url_for('admin.login') }}">Volver al acceso institucional</a>
+                    </div>
+                </form>
+                {% if turnstile_site_key %}
+                    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+                {% endif %}
+            </div>
+        </section>
+    </div>
+</div>
+{% endblock %}

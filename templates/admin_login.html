@@ -13,6 +13,7 @@
                 </p>
 
                 <form method="post" action="{{ url_for('admin.login') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     <input type="hidden" name="next" value="{{ next_url or '' }}">
                     <div class="mb-3">
                         <label class="form-label" for="correo">Correo institucional</label>
@@ -28,8 +29,21 @@
                         <a class="btn btn-outline-secondary" href="{{ url_for('admin.registro') }}">
                             Registrar nueva cuenta administrativa
                         </a>
+                        <a class="btn btn-outline-primary" href="{{ url_for('superadmin.solicitar_institucion') }}">
+                            Solicitar registro de institución
+                        </a>
                     </div>
                 </form>
+                <p class="text-center mt-3 mb-0">
+                    <a class="small" href="{{ url_for('password_reset.solicitar', tipo_cuenta='administrador') }}">
+                        ¿Olvidaste tu contraseña?
+                    </a>
+                </p>
+                <div class="text-center mt-4">
+                    <a class="small text-secondary text-decoration-none" href="{{ url_for('superadmin.login') }}">
+                        Acceso de sistema
+                    </a>
+                </div>
             </div>
         </div>
     </div>
