@@ -46,6 +46,8 @@ Para una instalación nueva, ejecuta en esa base, en este orden:
 
 **`Script.sql` elimina y vuelve a crear las tablas. No lo ejecutes sobre una base existente que tenga datos que quieras conservar.**
 
+Si ya ejecutaste una versión anterior de `Script.sql` y `Datos_becas.sql` falla con `record "new" has no field "id_estado"`, no reinicies la base: ejecuta `Migracion_validar_detalle_oportunidad.sql` en esa misma base y vuelve a ejecutar `Datos_becas.sql`.
+
 Si estás conectando una base existente, no vuelvas a ejecutar `Script.sql`. Verifica qué migraciones ya se aplicaron y sigue las instrucciones de `README_CAMBIOS_BASE_DE_DATOS.md`; no repitas una migración que ya esté aplicada.
 
 ## 4. Configurar variables locales

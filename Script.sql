@@ -583,11 +583,7 @@ DECLARE
     v_tiene_beca BOOLEAN;
     v_tiene_intercambio BOOLEAN;
 BEGIN
-    IF TG_OP = 'INSERT'
-       OR (
-           TG_OP = 'UPDATE'
-           AND NEW.id_estado IS DISTINCT FROM OLD.id_estado
-       ) THEN
+    IF TG_OP = 'INSERT' THEN
         v_ids := ARRAY[NEW.id_oportunidad];
     ELSIF TG_OP = 'DELETE' THEN
         v_ids := ARRAY[OLD.id_oportunidad];

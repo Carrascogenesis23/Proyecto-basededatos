@@ -8,6 +8,8 @@ Este documento resume los cambios incorporados a `Script.sql` y `Datos_becas.sql
 
 Las oportunidades de tipo `Beca` deben tener un registro en `beca`; las de tipo `Intercambio`, uno en `intercambio`. No se permite guardar ambos detalles para una misma oportunidad. Triggers diferidos validan esta correspondencia al confirmar la transacción, por lo que la inserción de la oportunidad y su detalle puede hacerse dentro de una misma transacción.
 
+La función compartida por los triggers distingue `INSERT`, `UPDATE` y `DELETE` antes de leer los registros `NEW` y `OLD`. Esto evita consultar columnas que no pertenecen a la tabla disparadora. Si una base creada con una versión anterior falla al cargar los datos con `record "new" has no field "id_estado"`, ejecuta `Migracion_validar_detalle_oportunidad.sql` en esa misma base y vuelve a correr `Datos_becas.sql`; la migración reemplaza solo la función y conserva los datos.
+
 El tipo `Práctica profesional` no tiene una tabla de detalle en el esquema actual y no admite postulaciones.
 
 ### Requisitos para postularse
@@ -85,5 +87,7 @@ Los nombres de estado se guardan tal como aparecen en el catálogo, por lo que l
 ## Cómo aplicar los cambios
 
 Para una instalación nueva, creen una base vacía y ejecuten `Script.sql`, seguido de `Datos_becas.sql`. **No ejecuten `Script.sql` en una base compartida o con datos que deban conservarse.**
+
+Si `Script.sql` ya se ejecutó en una base vacía pero `Datos_becas.sql` falló con el error de `id_estado` indicado arriba, ejecuten `Migracion_validar_detalle_oportunidad.sql` en esa base y repitan `Datos_becas.sql`. No vuelvan a ejecutar `Script.sql`: elimina y recrea las tablas.
 
 Para actualizar una base existente, primero revisen si hay más de un administrador activo por institución y desactiven los duplicados que correspondan. Luego ejecuten `Migracion_seguridad_multimedia.sql` y `python actualizar_tamanos_multimedia.py` para contar archivos existentes en `static/uploads/`. La migración preserva los administradores actuales como cuentas heredadas, mediante invitaciones ya consumidas, y crea `vw_intercambios_disponibles` para la ruta pública de intercambios. Después ejecuten `Migracion_solicitudes_institucion.sql`, `Migracion_cierre_instituciones.sql` y `Migracion_recuperacion_contrasena.sql`, en ese orden, y creen al menos una cuenta de superadministrador con `python crear_superadmin.py --correo <correo>`.
